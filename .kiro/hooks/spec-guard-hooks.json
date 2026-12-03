@@ -21,6 +21,7 @@
       "name": "kiroproof-reverify-on-stop",
       "description": "When the agent stops after editing the example app, ask it to prove the change with KiroProof instead of asserting it works.",
       "trigger": "Stop",
+      "enabled": false,
       "action": {
         "type": "agent",
         "prompt": "If you changed files under examples/ during this turn, call the KiroProof MCP tool run_verification and report the real result (run ID, passed/failed counts). If a test still fails, call get_failure_evidence. Do not claim a fix works without a passing run. If you changed nothing under examples/, do nothing."
