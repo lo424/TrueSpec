@@ -20,7 +20,7 @@ export function validateAssignment(input) {
   const errors = {};
   const title = String(input.title ?? '');
   if (!title.trim()) errors.title = 'Title is required.';
-  else if (title.trim().length > 100) errors.title = 'Title must be 100 characters or fewer.';
+  else if (title.length > 100) errors.title = 'Title must be 100 characters or fewer.';
   if (!input.course) errors.course = 'Choose a course.';
   if (!input.due) errors.due = 'Due date is required.';
   else {

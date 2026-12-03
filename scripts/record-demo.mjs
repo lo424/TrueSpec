@@ -1,0 +1,148 @@
+/* global document, NodeFilter, requestAnimationFrame, addEventListener, MutationObserver -- browser-side code in addInitScript/evaluate */
+// Records the browser scenes of the demo video with Playwright (real app, real runs — nothing staged).
+// Usage: node scripts/record-demo.mjs <scene>     scenes: problem | verify | proof
+// Needs `npm run demo` running (example app :4400, dashboard :4317). Output: recordings/<scene>.webm
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const scene = process.argv[2];
+const APP = 'http://localhost:4400';
+const DASH = 'http://localhost:4317';
+const W = 1280, H = 720; // recorded at 720p and upscaled to 1080p when editing, so text is large on YouTube
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const outDir = path.join(root, 'recordings');
+const tmpDir = path.join(outDir, `.tmp-${scene}`);
+fs.mkdirSync(tmpDir, { recursive: true });
+
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, recordVideo: { dir: tmpDir, size: { width: W, height: H } } });
+// Visible cursor + click ripple (Playwright videos have no OS cursor).
+await context.addInitScript(() => {
+  const install = () => {
+    if (document.getElementById('__cursor')) return;
+    const c = document.createElement('div');
+    c.id = '__cursor';
+    c.style.cssText = 'position:fixed;left:-50px;top:-50px;width:22px;height:22px;z-index:2147483647;pointer-events:none;transition:left .03s linear,top .03s linear';
+    c.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 2l7 19 2.5-7.5L20 11z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+    document.documentElement.appendChild(c);
+    addEventListener('mousemove', (e) => { c.style.left = e.clientX - 3 + 'px'; c.style.top = e.clientY - 2 + 'px'; }, true);
+    addEventListener('mousedown', (e) => {
+      const r = document.createElement('div');
+      r.style.cssText = `position:fixed;left:${e.clientX - 18}px;top:${e.clientY - 18}px;width:36px;height:36px;border-radius:50%;border:3px solid #a78bfa;z-index:2147483646;pointer-events:none;transition:transform .4s,opacity .4s`;
+      document.documentElement.appendChild(r);
+      requestAnimationFrame(() => { r.style.transform = 'scale(1.8)'; r.style.opacity = '0'; });
+      setTimeout(() => r.remove(), 450);
+    }, true);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+});
+// Never show the machine's user name / folder layout in a published video.
+const variants = (p) => [p.replace(/\\/g, '\\\\'), p, p.replace(/\\/g, '/')];
+const pairs = [...variants(root).map((v) => [v, '~/kiroproof']), ...variants(os.homedir()).map((v) => [v, '~'])];
+await context.addInitScript((pairs) => {
+  const fix = (t) => { for (const [a, b] of pairs) t = t.split(a).join(b); return t; };
+  const scrub = (node) => {
+    const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) { const t = fix(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
+    if (node.querySelectorAll) for (const el of node.querySelectorAll('[title]')) el.setAttribute('title', fix(el.getAttribute('title')));
+  };
+  const start = () => { scrub(document.body); new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') { const t = fix(m.target.nodeValue); if (t !== m.target.nodeValue) m.target.nodeValue = t; } else for (const n of m.addedNodes) { if (n.nodeType === 3) n.nodeValue = fix(n.nodeValue); else if (n.nodeType === 1) scrub(n); } } }).observe(document.body, { childList: true, subtree: true, characterData: true }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+}, pairs);
+const page = await context.newPage();
+const pause = (ms) => page.waitForTimeout(ms);
+async function moveTo(locator) {
+  await locator.scrollIntoViewIfNeeded();
+  const b = await locator.boundingBox();
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await page.mouse.move(x, y, { steps: 18 });
+  await pause(250);
+}
+async function click(locator) { await moveTo(locator); await locator.click(); await pause(500); }
+async function type(locator, text) { await click(locator); await locator.pressSequentially(text, { delay: 45 }); await pause(300); }
+async function scroll(dy) { for (let i = 0; i < 10; i++) { await page.mouse.wheel(0, dy / 10); await pause(40); } await pause(400); }
+const nav = (name) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });
+
+async function openExampleProject() {
+  await page.goto(DASH);
+  await pause(1200);
+  const navVisible = await page.getByRole('navigation', { name: 'Main' }).isVisible().catch(() => false);
+  if (!navVisible) {
+    const btn = page.getByRole('button', { name: 'Open example project' });
+    if (await btn.isVisible().catch(() => false)) await click(btn);
+    else await click(page.getByRole('button', { name: /student-dashboard|Student Assignment/ }).first());
+  }
+  await page.getByRole('navigation', { name: 'Main' }).waitFor();
+  await pause(1500);
+}
+
+if (scene === 'problem') {
+  // "AI made this look done": add an assignment, refresh, it's gone.
+  await page.goto(APP);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await pause(1500);
+  await type(page.getByLabel('Title', { exact: true }), 'Genetics Worksheet');
+  await moveTo(page.getByLabel('Course', { exact: true }));
+  await page.getByLabel('Course', { exact: true }).selectOption('Biology');
+  await pause(400);
+  await click(page.getByLabel('Due date', { exact: true }));
+  await page.keyboard.type('01202030', { delay: 80 });
+  await pause(400);
+  await click(page.getByRole('button', { name: 'Add assignment' }));
+  await pause(2000);
+  await page.reload();
+  await pause(3000);
+} else if (scene === 'verify') {
+  await openExampleProject();
+  await click(nav('Requirements'));
+  await pause(2000);
+  const ambiguous = page.getByRole('row', { name: /REQ-010/ });
+  await moveTo(ambiguous);
+  await pause(2500);
+  await click(nav('Overview'));
+  await click(page.getByRole('button', { name: 'Run verification' }));
+  await page.getByRole('button', { name: 'Run verification' }).waitFor({ timeout: 120_000 });
+  await pause(2500);
+  await click(nav('Verification'));
+  await pause(1500);
+  await click(page.getByRole('button', { name: /TEST-007/ }).first());
+  await pause(2500);
+  await scroll(500);
+  await pause(2500);
+  await scroll(500);
+  await pause(2500);
+} else if (scene === 'proof') {
+  await openExampleProject();
+  await pause(2500);
+  await click(nav('History'));
+  await pause(1500);
+  const boxes = page.getByRole('checkbox', { name: /Select RUN-/ });
+  const n = await boxes.count();
+  if (n >= 2) {
+    await click(boxes.nth(0));
+    await click(boxes.nth(1));
+    await click(page.getByRole('button', { name: /Compare selected/ }));
+    await pause(3000);
+  }
+  const repair = page.getByText(/Repair loop/i).first();
+  if (await repair.isVisible().catch(() => false)) { await moveTo(repair); await scroll(400); await pause(3000); }
+  await click(nav('Requirements'));
+  await pause(3000);
+} else {
+  console.error('scene must be one of: problem | verify | proof');
+  process.exit(2);
+}
+
+await pause(800);
+const video = page.video();
+await context.close();
+await browser.close();
+const src = await video.path();
+const dest = path.join(outDir, `${scene}.webm`);
+fs.copyFileSync(src, dest);
+fs.rmSync(tmpDir, { recursive: true, force: true });
+console.log('recorded', path.relative(root, dest));
