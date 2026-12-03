@@ -7,6 +7,7 @@ import { useAsync } from '../lib/useAsync';
 import { dateTime, duration } from '../lib/format';
 import { RunButton } from '../components/RunButton';
 import { TestDetail } from '../components/TestDetail';
+import { RunDelta } from '../components/Insights';
 import { Card, cx, EmptyState, ErrorNote, Mono, PageHeader, Spinner, StatusBadge, StatusIcon, Tabs } from '../components/ui';
 
 type Filter = 'all' | 'failed' | 'passed' | 'skipped' | 'not-run';
@@ -93,6 +94,22 @@ export function Verification() {
             {report.data.label && <span className="text-[13px]">“{report.data.label}”</span>}
             <span className="text-[13px] text-muted">{dateTime(report.data.startedAt)} · {duration(report.data.durationMs)} · via {report.data.trigger}</span>
             <a className="ml-auto inline-flex items-center gap-1 text-[13px] text-accent hover:underline" href={api.fileUrl(projectId, report.data.runId, 'report.html')} target="_blank" rel="noreferrer"><ExternalLink className="size-3.5" aria-hidden />HTML report</a>
+          </div>
+          <dl className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-2">
+            {([
+              ['Total', report.data.summary.total, 'text-fg'],
+              ['Passed', report.data.summary.passed, 'text-ok'],
+              ['Failed', report.data.summary.failed, 'text-bad'],
+              ['Errored', report.data.summary.error, 'text-bad'],
+              ['Skipped', report.data.summary.skipped, 'text-warn'],
+              ['Not run', report.data.summary.notRun, 'text-muted'],
+            ] as const).map(([k, v, c]) => (
+              <div key={k} className="rounded-lg bg-bg2 px-3 py-1.5"><dt className="text-[11px] text-muted">{k}</dt><dd className={cx('text-[18px] font-semibold tabular-nums', v ? c : 'text-muted/60')}>{v}</dd></div>
+            ))}
+          </dl>
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+            <RunDelta projectId={projectId} report={report.data} runs={runs} />
+            <span className="text-[12px] text-muted">{report.data.coverage.verified} of {report.data.requirements.length} requirements had every linked test pass in this run · started {dateTime(report.data.startedAt)}{report.data.finishedAt ? ` · finished ${dateTime(report.data.finishedAt)}` : ''}</span>
           </div>
           {report.data.runError && <div className="mt-3"><ErrorNote error={{ message: `${report.data.runError.code}: ${report.data.runError.message}`, ...(report.data.runError.hint ? { hint: report.data.runError.hint } : {}) }} /></div>}
           {report.data.selection.testIds && <p className="text-[12px] text-muted mt-2">Partial run: only {report.data.selection.testIds.join(', ')} were selected.</p>}

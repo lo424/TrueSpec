@@ -49,6 +49,8 @@ export function Card({ title, actions, children, className, padded = true }: { t
 const STATUS: Record<string, { label: string; tone: string; Icon: typeof Check }> = {
   passed: { label: 'Passed', tone: 'text-ok border-ok/40 bg-ok/10', Icon: CheckCircle2 },
   verified: { label: 'Verified', tone: 'text-ok border-ok/40 bg-ok/10', Icon: CheckCircle2 },
+  // All linked tests passed, but at least one acceptance criterion has no test — not fully proven.
+  partial: { label: 'Partially verified', tone: 'text-warn border-warn/40 bg-warn/10', Icon: CheckCircle2 },
   failed: { label: 'Failed', tone: 'text-bad border-bad/40 bg-bad/10', Icon: XCircle },
   error: { label: 'Error', tone: 'text-bad border-bad/40 bg-bad/10', Icon: OctagonAlert },
   skipped: { label: 'Skipped', tone: 'text-warn border-warn/40 bg-warn/10', Icon: MinusCircle },

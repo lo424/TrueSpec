@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { AlertTriangle, ArrowDownUp, FileInput, Lightbulb, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowDownUp, FileInput, FileSearch, PlayCircle, Lightbulb, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { api, type ApiError, type ImportResult, type RequirementDTO, type SuggestedTest } from '../lib/api';
 import { useProject } from '../lib/project';
 import { useAsync } from '../lib/useAsync';
-import { dateTime } from '../lib/format';
+import { dateTime, requirementDisplayStatus } from '../lib/format';
 import { RunButton } from '../components/RunButton';
 import { Button, Card, CodeBlock, ConfirmDialog, cx, EmptyState, ErrorNote, Field, inputCls, Modal, selectCls, Mono, PageHeader, StatusBadge, StatusIcon, useToast } from '../components/ui';
 
 const CATEGORIES = ['functional', 'navigation', 'persistence', 'validation', 'accessibility', 'error-handling', 'security'] as const;
 const PRIORITIES = ['critical', 'high', 'medium', 'low'] as const;
 const PRIORITY_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
-const STATUS_RANK: Record<string, number> = { failed: 0, 'not-run': 1, untested: 2, verified: 3 };
+const STATUS_RANK: Record<string, number> = { failed: 0, 'not-run': 1, untested: 2, partial: 3, verified: 4 };
 type SortKey = 'id' | 'priority' | 'status';
 
 function RequirementEditor({ open, onClose, initial }: { open: boolean; onClose: () => void; initial: RequirementDTO | null }) {
@@ -243,6 +243,32 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
+/** Testability is derived from stored facts only: ambiguity flags, linked tests and criteria coverage. */
+function testability(req: RequirementDTO): { label: string; tone: 'ok' | 'warn' | 'bad'; why: string } {
+  const untested = req.criteria.filter((c) => c.status === 'untested').length;
+  if (req.ambiguities.length > 0) return { label: 'Needs clarification', tone: 'warn', why: 'Contains wording that cannot be measured; a test could pass without proving it.' };
+  if (req.tests.length === 0) return { label: 'Testable, no tests yet', tone: 'warn', why: 'Nothing verifies this requirement, so it cannot be marked verified.' };
+  if (req.tests.every((t) => t.skip)) return { label: 'Draft tests only', tone: 'warn', why: 'All linked tests are skipped drafts; finish one to verify this requirement.' };
+  if (untested > 0) return { label: 'Partially covered', tone: 'warn', why: `${untested} of ${req.criteria.length} acceptance criteria have no test.` };
+  return { label: 'Testable and covered', tone: 'ok', why: req.criteria.length ? 'Every acceptance criterion has at least one linked test.' : 'Has linked tests; no numbered acceptance criteria to trace.' };
+}
+
+function VerificationSummary({ req, latestRunId }: { req: RequirementDTO; latestRunId: string | null }) {
+  const t = testability(req);
+  const executed = req.tests.filter((x) => x.latestStatus !== 'not-run' && x.latestStatus !== 'skipped');
+  const passed = executed.filter((x) => x.latestStatus === 'passed').length;
+  const proven = req.criteria.filter((c) => c.status === 'verified').length;
+  const tone = { ok: 'text-ok', warn: 'text-warn', bad: 'text-bad' }[t.tone];
+  return (
+    <dl className="grid grid-cols-2 md:grid-cols-4 gap-2 text-[12.5px]">
+      <div className="rounded-lg border border-line px-3 py-2"><dt className="text-muted">Latest verification</dt><dd className="mt-0.5"><StatusBadge size="sm" status={requirementDisplayStatus(req)} />{latestRunId && <Link className="block font-mono text-[11px] text-accent hover:underline mt-1 truncate" to={`/verification?run=${latestRunId}`}>{latestRunId}</Link>}</dd></div>
+      <div className="rounded-lg border border-line px-3 py-2"><dt className="text-muted">Testability</dt><dd className={cx('font-medium mt-0.5', tone)}>{t.label}</dd><dd className="text-[11.5px] text-muted">{t.why}</dd></div>
+      <div className="rounded-lg border border-line px-3 py-2"><dt className="text-muted">Linked tests</dt><dd className="font-medium mt-0.5 tabular-nums">{req.tests.length === 0 ? 'None' : `${passed} / ${req.tests.length} passed`}</dd><dd className="text-[11.5px] text-muted">{executed.length} executed in the latest run</dd></div>
+      <div className="rounded-lg border border-line px-3 py-2"><dt className="text-muted">Acceptance criteria</dt><dd className="font-medium mt-0.5 tabular-nums">{req.criteria.length ? `${proven} / ${req.criteria.length} proven` : 'None declared'}</dd><dd className="text-[11.5px] text-muted">{req.criteria.length ? 'proven = covered by a passing test' : 'Add numbered criteria to trace them'}</dd></div>
+    </dl>
+  );
+}
+
 function RequirementDetail({ req, onClose }: { req: RequirementDTO; onClose: () => void }) {
   const { projectId, reloadProject, detail } = useProject();
   const toast = useToast();
@@ -251,18 +277,25 @@ function RequirementDetail({ req, onClose }: { req: RequirementDTO; onClose: () 
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
   const inConfig = req.origin !== 'imported';
+  const latestRunId = detail?.hasConfig ? detail.latestRunId : null;
   return (
     <>
       <Modal open wide onClose={onClose} title={`${req.id} · ${req.title}`}>
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
-            <StatusBadge status={req.latestStatus} />
+            <StatusBadge status={requirementDisplayStatus(req)} />
             <span className="rounded-full border border-line px-2 py-0.5 text-muted">{req.category}</span>
             <span className="rounded-full border border-line px-2 py-0.5 text-muted">priority: {req.priority}</span>
             <span className="rounded-full border border-line px-2 py-0.5 text-muted">{req.origin === 'imported' ? 'imported (no tests in config)' : req.origin === 'config+imported' ? 'config + imported' : 'defined in config'}</span>
             <span className="text-muted">source <Mono>{req.source}</Mono></span>
           </div>
-          {req.description && <p className="text-[14px] leading-relaxed">{req.description}</p>}
+          {req.description && (
+            <figure className="rounded-lg border border-line bg-bg2 px-4 py-3">
+              <figcaption className="text-[11px] uppercase tracking-wider text-muted mb-1">Original requirement text · <Mono className="normal-case tracking-normal">{req.source}</Mono></figcaption>
+              <blockquote className="text-[14px] leading-relaxed">{req.description}</blockquote>
+            </figure>
+          )}
+          <VerificationSummary req={req} latestRunId={detail?.hasConfig ? detail.latestRunId : null} />
           {req.ambiguities.length > 0 && (
             <div className="rounded-lg border border-warn/40 bg-warn/10 p-3 space-y-1.5">
               <p className="flex items-center gap-1.5 font-medium text-warn text-[13px]"><AlertTriangle className="size-4" aria-hidden /> Not precise enough to verify</p>
@@ -302,6 +335,13 @@ function RequirementDetail({ req, onClose }: { req: RequirementDTO; onClose: () 
                         <span className="ml-auto text-muted text-[12px]">{t.steps.length} steps</span>
                       </summary>
                       <div className="px-3 pb-3 text-[12.5px] space-y-1">
+                        {latestRunId && t.latestStatus !== 'not-run' && (
+                          <p className="flex flex-wrap gap-3 pb-1">
+                            <Link className="text-accent hover:underline inline-flex items-center gap-1" to={`/verification?run=${latestRunId}&test=${t.id}`}><PlayCircle className="size-3.5" aria-hidden />Result in latest run</Link>
+                            <Link className="text-accent hover:underline inline-flex items-center gap-1" to={`/evidence?run=${latestRunId}&test=${t.id}`}><FileSearch className="size-3.5" aria-hidden />Evidence</Link>
+                          </p>
+                        )}
+                        {t.criteria && t.criteria.length > 0 && <p><span className="text-muted">Covers criteria:</span> {t.criteria.map((n) => `#${n}`).join(', ')}</p>}
                         {t.expected && <p><span className="text-muted">Expected:</span> {t.expected}</p>}
                         {typeof t.skip === 'string' && <p className="text-warn">Skipped: {t.skip}</p>}
                         <ol className="list-decimal pl-5 font-mono text-[12px] text-muted space-y-0.5">
@@ -365,7 +405,7 @@ export function Requirements() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('');
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(() => params.get('status') ?? '');
   const [sort, setSort] = useState<SortKey>('id');
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -373,11 +413,11 @@ export function Requirements() {
   const rows = useMemo(() => {
     const needle = q.toLowerCase();
     const list = reqs.filter((r) =>
-      (!needle || `${r.id} ${r.title} ${r.description}`.toLowerCase().includes(needle)) && (!cat || r.category === cat) && (!status || r.latestStatus === status));
+      (!needle || `${r.id} ${r.title} ${r.description}`.toLowerCase().includes(needle)) && (!cat || r.category === cat) && (!status || requirementDisplayStatus(r) === status));
     const cmp: Record<SortKey, (a: RequirementDTO, b: RequirementDTO) => number> = {
       id: (a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }),
       priority: (a, b) => (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9),
-      status: (a, b) => (STATUS_RANK[a.latestStatus] ?? 9) - (STATUS_RANK[b.latestStatus] ?? 9),
+      status: (a, b) => (STATUS_RANK[requirementDisplayStatus(a)] ?? 9) - (STATUS_RANK[requirementDisplayStatus(b)] ?? 9),
     };
     return [...list].sort(cmp[sort]);
   }, [reqs, q, cat, status, sort]);
@@ -406,7 +446,7 @@ export function Requirements() {
             <option value="">All categories</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}
           </select>
           <select aria-label="Filter by status" className={selectCls} value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">All statuses</option><option value="verified">Verified</option><option value="failed">Failed</option><option value="not-run">Not run</option><option value="untested">No tests</option>
+            <option value="">All statuses</option><option value="verified">Verified</option><option value="partial">Partially verified</option><option value="failed">Failed</option><option value="not-run">Not run</option><option value="untested">No tests</option>
           </select>
           <label className="inline-flex items-center gap-1.5 text-[12.5px] text-muted">
             <ArrowDownUp className="size-3.5" aria-hidden />
@@ -445,7 +485,7 @@ export function Requirements() {
                     </td>
                     <td className="px-2 py-2.5 text-muted hidden md:table-cell">{r.category}</td>
                     <td className={cx('px-2 py-2.5 hidden sm:table-cell', r.priority === 'critical' ? 'text-bad' : r.priority === 'high' ? 'text-warn' : 'text-muted')}>{r.priority}</td>
-                    <td className="px-2 py-2.5"><StatusBadge size="sm" status={r.latestStatus} /></td>
+                    <td className="px-2 py-2.5"><StatusBadge size="sm" status={requirementDisplayStatus(r)} /></td>
                     <td className="px-2 py-2.5 hidden xl:table-cell font-mono text-[12px]">{r.criteria.length ? <span className={r.criteria.every((c) => c.status === 'verified') ? 'text-ok' : 'text-muted'}>{r.criteria.filter((c) => c.status === 'verified').length}/{r.criteria.length}</span> : <span className="text-muted">—</span>}</td>
                     <td className="px-4 py-2.5 hidden lg:table-cell font-mono text-[12px] text-muted">{r.tests.map((t) => t.id).join(', ') || '—'}</td>
                   </tr>

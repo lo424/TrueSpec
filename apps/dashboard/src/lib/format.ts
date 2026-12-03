@@ -28,3 +28,11 @@ export function dateTime(iso: string | undefined | null): string {
 export function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
+
+/**
+ * Status to display for a requirement. The stored status says "verified" when every linked test passed; if some
+ * acceptance criteria have no test at all, the requirement is only partially proven, so it is shown as "partial".
+ */
+export function requirementDisplayStatus(r: { latestStatus: string; criteria: { status: string }[] }): string {
+  return r.latestStatus === 'verified' && r.criteria.some((c) => c.status === 'untested') ? 'partial' : r.latestStatus;
+}

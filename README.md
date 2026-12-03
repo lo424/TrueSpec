@@ -111,7 +111,7 @@ npm run setup          # downloads Chromium for Playwright, then builds everythi
 npm run demo           # starts the example app (:4400) and the dashboard (:4317); Ctrl+C stops both
 ```
 
-Open http://localhost:4317 → **Open example project** → **Run verification**. Everything passes, but look at `REQ-008` on the Requirements page: it's "verified" while only **1 of 2** acceptance criteria has a test. KiroProof shows the gap instead of hiding it.
+Open http://localhost:4317 → **Open example project** → **Run verification**. Every test passes, but look at `REQ-008` on the Requirements page: its tests pass, yet only **1 of 2** acceptance criteria has a test, so it shows as **Partially verified**, not Verified. KiroProof shows the gap instead of hiding it.
 
 Now break it on purpose and verify again (in a second terminal):
 

@@ -133,6 +133,12 @@ export interface McpActivity {
   at: string;
   ok: boolean;
   project?: string;
+  /** Client name/version the MCP client reported in its initialize handshake (e.g. "Kiro"). */
+  client?: string;
+  /** Run ID mentioned in the tool's result, if any (run_verification, get_latest_report, …). */
+  runId?: string;
+  /** First line of the text returned to the client (redacted, truncated). */
+  result?: string;
 }
 
 export function recordMcpActivity(a: McpActivity): void {

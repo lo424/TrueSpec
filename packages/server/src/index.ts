@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
@@ -111,15 +112,30 @@ function configName(dir: string): string | undefined {
   }
 }
 
-function kiroMcpConfigured(dir: string): { file: string; configured: boolean } {
-  const file = path.join(dir, '.kiro', 'settings', 'mcp.json');
-  try {
-    const json = JSON.parse(fs.readFileSync(file, 'utf8')) as { mcpServers?: Record<string, { args?: string[]; command?: string }> };
-    const configured = Object.entries(json.mcpServers ?? {}).some(([name, s]) => /kiroproof/i.test(name) || (s.args ?? []).some((a) => /kiroproof|packages[\\/]cli/i.test(a)));
-    return { file: '.kiro/settings/mcp.json', configured };
-  } catch {
-    return { file: '.kiro/settings/mcp.json', configured: false };
+/**
+ * Looks for a KiroProof entry in Kiro MCP config files: the project, up to three parent folders (Kiro may have the
+ * parent workspace open), then the user-level ~/.kiro config. Reads files only; it cannot tell whether Kiro is running.
+ */
+function kiroMcpConfigured(dir: string): { file: string; configured: boolean; disabled?: boolean; scope?: 'project' | 'parent workspace' | 'user' } {
+  const candidates: { file: string; label: string; scope: 'project' | 'parent workspace' | 'user' }[] = [];
+  let d = path.resolve(dir);
+  for (let i = 0; i < 4; i++) {
+    candidates.push({ file: path.join(d, '.kiro', 'settings', 'mcp.json'), label: i === 0 ? '.kiro/settings/mcp.json' : `${'../'.repeat(i)}.kiro/settings/mcp.json`, scope: i === 0 ? 'project' : 'parent workspace' });
+    const up = path.dirname(d);
+    if (up === d) break;
+    d = up;
   }
+  candidates.push({ file: path.join(os.homedir(), '.kiro', 'settings', 'mcp.json'), label: '~/.kiro/settings/mcp.json', scope: 'user' });
+  for (const c of candidates) {
+    try {
+      const json = JSON.parse(fs.readFileSync(c.file, 'utf8')) as { mcpServers?: Record<string, { args?: string[]; command?: string; disabled?: boolean }> };
+      const entry = Object.entries(json.mcpServers ?? {}).find(([name, s]) => /kiroproof/i.test(name) || (s.args ?? []).some((a) => /kiroproof|packages[\\/]cli/i.test(a)));
+      if (entry) return { file: c.label, configured: true, disabled: entry[1].disabled === true, scope: c.scope };
+    } catch {
+      /* missing or unreadable — try the next location */
+    }
+  }
+  return { file: '.kiro/settings/mcp.json', configured: false };
 }
 
 /** Builds the local API server. Call `.listen({ host: '127.0.0.1', port })` to serve. */

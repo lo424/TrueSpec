@@ -97,7 +97,7 @@ export interface IntegrationsDTO {
   node: string;
   launchCommand: string;
   snippet: unknown;
-  kiro: { file: string; configured: boolean } | null;
+  kiro: { file: string; configured: boolean; disabled?: boolean; scope?: 'project' | 'parent workspace' | 'user' } | null;
   activity: McpActivity[];
   tools: { name: string; description: string }[];
 }

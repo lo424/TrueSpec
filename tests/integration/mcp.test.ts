@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createMcpServer } from '@kiroproof/mcp-server';
+import { readMcpActivity } from '@kiroproof/core';
 import { copyExample, freePort, startExample, tmpDir } from '../helpers.js';
 
 let port: number, dir: string, proc: ChildProcess, client: Client;
@@ -88,4 +89,16 @@ describe('KiroProof MCP server', () => {
     const texts = (await Promise.all(['get_project_status', 'list_requirements', 'get_latest_report'].map((t) => call(t)))).map((r) => JSON.stringify(r));
     for (const t of texts) expect(t).not.toContain('canary-value-987');
   });
+  it('records each tool call with the client name, run ID and result line (for the Integrations page)', async () => {
+    const res = await call('get_latest_report');
+    const latest = readMcpActivity()[0]!;
+    expect(latest.tool).toBe('get_latest_report');
+    expect(latest.client).toBe('test 1');
+    expect(latest.ok).toBe(!res.isError);
+    if (!res.isError) {
+      expect(latest.result).toBe(res.content[0]!.text!.split('\n')[0]);
+      expect(latest.runId).toMatch(/^RUN-\d{8}-\d{6}-[0-9a-f]{4}$/);
+    }
+  });
+
 });

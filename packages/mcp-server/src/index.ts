@@ -21,6 +21,7 @@ import {
   readReport,
   readState,
   recordMcpActivity,
+  redact,
   recordRepair,
   repairsWithOutcome,
   toKiroProofError,
@@ -129,12 +130,17 @@ export function createMcpServer(opts: McpOptions): McpServer {
       name,
       { title, description, inputSchema: shape, annotations: { readOnlyHint: readOnly, openWorldHint: false } },
       (async (args: z.infer<z.ZodObject<S>>) => {
+        const info = server.server.getClientVersion();
+        const client = info ? `${info.name}${info.version ? ` ${info.version}` : ''}`.slice(0, 80) : undefined;
         try {
           const res = await handler(args);
-          recordMcpActivity({ tool: name, at: new Date().toISOString(), ok: !res.isError });
+          const first = res.content.find((c) => c.type === 'text');
+          const line = first && 'text' in first ? redact(String(first.text).split('\n')[0] ?? '').slice(0, 200) : '';
+          const runId = /RUN-\d{8}-\d{6}-[0-9a-f]{4}/.exec(line)?.[0];
+          recordMcpActivity({ tool: name, at: new Date().toISOString(), ok: !res.isError, ...(client ? { client } : {}), ...(runId ? { runId } : {}), ...(line && !res.isError ? { result: line } : {}) });
           return res;
         } catch (e) {
-          recordMcpActivity({ tool: name, at: new Date().toISOString(), ok: false });
+          recordMcpActivity({ tool: name, at: new Date().toISOString(), ok: false, ...(client ? { client } : {}) });
           return fail(e);
         }
       }) as never,

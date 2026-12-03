@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Bot, ExternalLink, FileWarning, Inbox } from 'lucide-react';
+import { Bot, ExternalLink, FileWarning } from 'lucide-react';
 import { api } from '../lib/api';
 import { useProject } from '../lib/project';
 import { useAsync } from '../lib/useAsync';
-import { duration, plural, relTime } from '../lib/format';
+import { duration, plural, relTime, requirementDisplayStatus } from '../lib/format';
 import { RunButton } from '../components/RunButton';
-import { Card, EmptyState, ErrorNote, Mono, PageHeader, Stat, StatusBadge, StatusIcon } from '../components/ui';
+import { AttentionCard, CoverageCard, RunDelta } from '../components/Insights';
+import { Card, EmptyState, ErrorNote, Mono, PageHeader, StatusBadge, StatusIcon } from '../components/ui';
 
 export function Overview() {
   const { detail, projectId, runs, live, isRunning } = useProject();
@@ -16,7 +17,6 @@ export function Overview() {
   const reqs = detail.requirements;
   const testsTotal = reqs.reduce((n, r) => n + r.tests.length, 0);
   const failing = report?.tests.filter((t) => t.status === 'failed' || t.status === 'error') ?? [];
-  const ambiguous = reqs.filter((r) => r.ambiguities.length > 0);
   const historical = runs.filter((r) => !r.corrupted && r.status !== 'running');
   const passRate = historical.length ? Math.round((historical.filter((r) => r.status === 'passed').length / historical.length) * 100) : null;
 
@@ -67,6 +67,19 @@ export function Overview() {
               <p className="mt-2 text-[15px]">Never verified. <span className="text-muted">Start the app at <Mono>{detail.config?.baseURL}</Mono> and press “Run verification”.</span></p>
             )}
             {report?.runError && <p className="mt-2 text-[13px] text-bad">{report.runError.message}{report.runError.hint && <span className="block text-muted">{report.runError.hint}</span>}</p>}
+            {report && (
+              <div className="mt-3 space-y-1">
+                <p className="text-[13px]">
+                  {report.summary.total === 0 ? 'No tests were selected.' : <>
+                    {report.summary.passed} of {report.summary.total} tests passed
+                    {report.summary.failed + report.summary.error > 0 && <>; {report.summary.failed + report.summary.error} failed{failing[0] ? <> — first failure <Link className="font-mono text-accent hover:underline" to={`/verification?run=${report.runId}&test=${failing[0].id}`}>{failing[0].id}</Link></> : null}</>}
+                    . {reqs.filter((r) => requirementDisplayStatus(r) === 'verified').length} of {reqs.length} requirements fully verified{reqs.some((r) => requirementDisplayStatus(r) === 'partial') ? `, ${reqs.filter((r) => requirementDisplayStatus(r) === 'partial').length} partially (tests passed, some criteria untested)` : ''}.
+                    {report.selection.testIds && <span className="text-warn"> Partial run ({report.selection.testIds.length} selected tests).</span>}
+                  </>}
+                </p>
+                <RunDelta projectId={projectId} report={report} runs={runs} />
+              </div>
+            )}
           </div>
           {report && (
             <dl className="grid grid-cols-5 gap-4 text-center">
@@ -78,52 +91,11 @@ export function Overview() {
         </div>
       </section>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat label="Requirements" value={reqs.length} hint="Defined in config plus imported sources" />
-        <Stat label="Verified (last run)" value={report ? report.coverage.verified : '—'} tone="ok" hint="All of the requirement's tests executed and passed in the last run" />
-        <Stat label="Failed (last run)" value={report ? report.coverage.failed : '—'} tone={report?.coverage.failed ? 'bad' : 'muted'} />
-        <Stat label="Without tests" value={reqs.filter((r) => r.tests.length === 0).length} tone="warn" hint="Requirements that nothing verifies yet" />
-      </div>
-
-      <div className="grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-5">
-        <Card title="Needs attention" actions={failing.length > 0 && <Link to="/evidence" className="text-[12.5px] text-accent hover:underline">All evidence</Link>} padded={false}>
-          {failing.length === 0 && ambiguous.length === 0 ? (
-            <EmptyState icon={<Inbox className="size-6" aria-hidden />} title={report ? 'Nothing failing in the last run' : 'No results yet'}>
-              {report ? 'Every executed test passed. Requirements without tests are still unverified.' : 'Run verification to see failures here.'}
-            </EmptyState>
-          ) : (
-            <ul className="divide-y divide-line">
-              {failing.map((t) => (
-                <li key={t.id} className="px-4 py-3">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <StatusIcon status={t.status} />
-                    <Mono className="text-fg">{t.id}</Mono>
-                    <span className="font-medium">{t.name}</span>
-                    <span className="text-[12px] text-muted">· {t.requirementId} {reqs.find((r) => r.id === t.requirementId)?.title}</span>
-                  </div>
-                  {t.failure && (
-                    <div className="mt-1.5 ml-6 text-[12.5px] space-y-0.5">
-                      <p className="text-muted">Step {t.failure.stepIndex + 1}: <Mono className="text-fg">{t.failure.stepSummary}</Mono></p>
-                      {t.failure.expected && <p><span className="text-muted">Expected </span>{t.failure.expected}</p>}
-                      {t.failure.actual && <p><span className="text-muted">Actual </span><span className="text-bad">{t.failure.actual}</span></p>}
-                    </div>
-                  )}
-                  <Link to={`/evidence?run=${report!.runId}&test=${t.id}`} className="ml-6 mt-1.5 inline-flex items-center gap-1 text-[12.5px] text-accent hover:underline">Inspect evidence <ArrowRight className="size-3" aria-hidden /></Link>
-                </li>
-              ))}
-              {ambiguous.map((r) => (
-                <li key={r.id} className="px-4 py-3 flex items-start gap-2">
-                  <AlertTriangle className="size-4 text-warn mt-0.5" aria-hidden />
-                  <div className="text-[13px]">
-                    <p><Mono>{r.id}</Mono> <span className="font-medium">{r.title}</span> is ambiguous</p>
-                    <p className="text-muted text-[12.5px]">“{r.ambiguities.map((a) => a.term).join('”, “')}” — {r.ambiguities[0]?.reason}</p>
-                    <Link to={`/requirements?req=${r.id}`} className="text-[12.5px] text-accent hover:underline">Review requirement</Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+      <div className="grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-5 items-start">
+        <div className="space-y-5 min-w-0">
+          <CoverageCard reqs={reqs} report={report ?? null} />
+          <AttentionCard reqs={reqs} report={report ?? null} />
+        </div>
 
         <div className="space-y-5">
           <Card title="Recent runs" actions={<Link to="/history" className="text-[12.5px] text-accent hover:underline">History</Link>} padded={false}>
@@ -150,9 +122,9 @@ export function Overview() {
             ) : (
               <ul className="divide-y divide-line">
                 {activity.map((a) => (
-                  <li key={a.key} className="px-4 py-2.5 text-[12.5px] flex items-center gap-2 flex-wrap">
-                    {a.node}
-                    <span className="ml-auto text-muted text-[11.5px]">{relTime(a.at)}</span>
+                  <li key={a.key} className="px-4 py-2.5 text-[12.5px] flex items-start gap-2 hover:bg-card2 transition-colors">
+                    <span className="flex-1 min-w-0 flex items-start gap-2 [&>svg]:mt-0.5 [&>svg]:shrink-0">{a.node}</span>
+                    <span className="shrink-0 text-muted text-[11.5px] pt-px">{relTime(a.at)}</span>
                   </li>
                 ))}
               </ul>

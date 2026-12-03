@@ -1,21 +1,50 @@
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, Image as ImageIcon, Info, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Image as ImageIcon, Info, RotateCcw } from 'lucide-react';
 import { api, type Evidence, type TestResult } from '../lib/api';
 import { duration } from '../lib/format';
 import { useProject } from '../lib/project';
 import { RunButton } from './RunButton';
 import { Mono, Modal, StatusBadge, StatusIcon, cx } from './ui';
 
-export function ScreenshotViewer({ projectId, runId, ev, onClose }: { projectId: string; runId: string; ev: Evidence | null; onClose: () => void }) {
-  const [broken, setBroken] = useState(false);
+export function ScreenshotViewer({ projectId, runId, ev, onClose, items, onNavigate, context }: {
+  projectId: string; runId: string; ev: Evidence | null; onClose: () => void;
+  /** Optional sequence for previous/next navigation (arrow keys work too). */
+  items?: Evidence[]; onNavigate?: (e: Evidence) => void;
+  context?: ReactNode;
+}) {
+  const [brokenId, setBrokenId] = useState<string | null>(null);
+  const idx = ev && items ? items.findIndex((x) => x.id === ev.id) : -1;
+  const prev = idx > 0 ? items![idx - 1] : undefined;
+  const next = idx >= 0 && idx < items!.length - 1 ? items![idx + 1] : undefined;
+  useEffect(() => {
+    if (!ev || !onNavigate) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft' && prev) onNavigate(prev);
+      if (e.key === 'ArrowRight' && next) onNavigate(next);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [ev, prev, next, onNavigate]);
   if (!ev) return null;
+  const broken = brokenId === ev.id;
+  const navBtn = 'inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-line bg-card2 text-[12.5px] hover:border-muted/60 disabled:opacity-40 disabled:pointer-events-none';
   return (
     <Modal open wide onClose={onClose} title={ev.description}>
+      {context && <div className="mb-2 text-[12.5px]">{context}</div>}
       {broken ? (
         <p className="text-muted text-[13px] py-10 text-center">This screenshot is no longer available (it may have been removed by retention cleanup).</p>
       ) : (
-        <img src={api.fileUrl(projectId, runId, ev.path)} alt={ev.description} onError={() => setBroken(true)} className="w-full rounded-lg border border-line" />
+        <a href={api.fileUrl(projectId, runId, ev.path)} target="_blank" rel="noreferrer" title="Open full size in a new tab">
+          <img src={api.fileUrl(projectId, runId, ev.path)} alt={ev.description} onError={() => setBrokenId(ev.id)} className="w-full rounded-lg border border-line cursor-zoom-in" />
+        </a>
+      )}
+      {items && items.length > 1 && onNavigate && (
+        <div className="mt-2 flex items-center justify-between">
+          <button className={navBtn} disabled={!prev} onClick={() => prev && onNavigate(prev)}><ChevronLeft className="size-4" aria-hidden />Previous</button>
+          <span className="text-[12px] text-muted tabular-nums">{idx + 1} / {items.length} · ← → keys</span>
+          <button className={navBtn} disabled={!next} onClick={() => next && onNavigate(next)}>Next<ChevronRight className="size-4" aria-hidden /></button>
+        </div>
       )}
       <p className="text-[12px] text-muted mt-2">
         <Mono>{ev.path}</Mono> · captured {new Date(ev.createdAt).toLocaleString()} · run <Mono>{runId}</Mono> · test <Mono>{ev.testId}</Mono>
@@ -80,7 +109,7 @@ export function TestDetail({ test, runId, showRequirementLink = true }: { test: 
         <h4 className="text-[12px] uppercase tracking-wider text-muted mb-1.5">Execution sequence</h4>
         <ol className="rounded-lg border border-line divide-y divide-line">
           {test.steps.map((s) => (
-            <li key={s.index} className={cx('flex items-start gap-2 px-3 py-1.5 text-[12.5px]', s.status === 'not-run' && 'opacity-55')}>
+            <li key={s.index} aria-current={test.failure?.stepIndex === s.index ? 'step' : undefined} className={cx('flex items-start gap-2 px-3 py-1.5 text-[12.5px]', s.status === 'not-run' && 'opacity-55', test.failure?.stepIndex === s.index && 'bg-bad/[0.08] shadow-[inset_2px_0_0_var(--kp-bad)]')}>
               <span className="w-5 text-right text-muted tabular-nums font-mono">{s.index + 1}</span>
               <StatusIcon status={s.status} className="mt-px" />
               <span className="flex-1 min-w-0">
