@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "kiroproof": {
+      "command": "node",
+      "args": [
+        "packages/cli/dist/index.js",
+        "mcp",
+        "--project",
+        "examples/student-dashboard"
+      ],
+      "disabled": false,
+      "autoApprove": [
+        "get_project_status",
+        "list_requirements",
+        "get_latest_report",
+        "get_test_details",
+        "get_failure_evidence",
+        "compare_runs"
+      ]
+    }
+  }
+}

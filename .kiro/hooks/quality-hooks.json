@@ -1,0 +1,37 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "typecheck-changed-package",
+      "description": "After a TypeScript file in a package is saved, type-check the package graph (incremental, ~seconds). Output only on failure.",
+      "trigger": "PostFileSave",
+      "matcher": "packages[\\/].+\.ts$",
+      "action": { "type": "command", "command": "npm run -s build:packages" },
+      "timeout": 120
+    },
+    {
+      "name": "engine-tests-on-engine-change",
+      "description": "After verification-engine source changes, run the engine integration tests against the example app.",
+      "trigger": "PostFileSave",
+      "matcher": "packages[\\/]verification-engine[\\/]src[\\/].+\.ts$",
+      "action": { "type": "command", "command": "npx vitest run tests/integration/engine.test.ts --reporter=dot" },
+      "timeout": 180
+    },
+    {
+      "name": "mcp-tests-on-mcp-change",
+      "description": "After MCP server changes, run the MCP integration tests (real in-memory MCP client).",
+      "trigger": "PostFileSave",
+      "matcher": "packages[\\/]mcp-server[\\/]src[\\/].+\.ts$",
+      "action": { "type": "command", "command": "npx vitest run tests/integration/mcp.test.ts --reporter=dot" },
+      "timeout": 180
+    },
+    {
+      "name": "core-unit-tests",
+      "description": "After core changes, run the fast unit suite.",
+      "trigger": "PostFileSave",
+      "matcher": "packages[\\/]core[\\/]src[\\/].+\.ts$",
+      "action": { "type": "command", "command": "npx vitest run tests/unit --reporter=dot" },
+      "timeout": 90
+    }
+  ]
+}

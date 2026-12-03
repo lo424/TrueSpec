@@ -1,0 +1,776 @@
+{
+  "$schema": "../../schemas/kiroproof.config.schema.json",
+  "version": 1,
+  "name": "Student Assignment Dashboard",
+  "baseURL": "http://localhost:4400",
+  "requirementSources": [
+    "requirements.md"
+  ],
+  "timeouts": {
+    "step": 4000,
+    "test": 45000,
+    "navigation": 15000
+  },
+  "evidence": {
+    "screenshots": "on-failure",
+    "trace": "on-failure",
+    "retainRuns": 50
+  },
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "title": "Assignment creation",
+      "category": "functional",
+      "priority": "high",
+      "tests": [
+        {
+          "id": "TEST-001",
+          "name": "Create a valid assignment",
+          "expected": "The new assignment is listed with its course.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "expectTitle",
+              "title": "Student Assignment Dashboard"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Biology Lab Report"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "Biology"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2030-05-14"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "expectVisible",
+              "target": {
+                "text": "Biology Lab Report"
+              }
+            },
+            {
+              "action": "expectCount",
+              "target": {
+                "testId": "assignment-item"
+              },
+              "count": 1
+            },
+            {
+              "action": "expectText",
+              "target": {
+                "testId": "assignment-item"
+              },
+              "text": "Biology"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-002",
+      "title": "Title validation",
+      "category": "validation",
+      "priority": "high",
+      "tests": [
+        {
+          "id": "TEST-002",
+          "name": "Reject an empty title",
+          "criteria": [
+            1
+          ],
+          "expected": "An error is shown and nothing is added.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "History"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2030-03-01"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "expectText",
+              "target": "#title-error",
+              "text": "Title is required."
+            },
+            {
+              "action": "expectCount",
+              "target": {
+                "testId": "assignment-item"
+              },
+              "count": 0
+            }
+          ]
+        },
+        {
+          "id": "TEST-003",
+          "name": "Reject a whitespace-only title",
+          "criteria": [
+            2
+          ],
+          "expected": "A title of only spaces is treated as empty.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "     "
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "History"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2030-03-01"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "expectText",
+              "target": "#title-error",
+              "text": "Title is required."
+            },
+            {
+              "action": "expectCount",
+              "target": {
+                "testId": "assignment-item"
+              },
+              "count": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-003",
+      "title": "Assignment editing",
+      "category": "functional",
+      "priority": "medium",
+      "tests": [
+        {
+          "id": "TEST-004",
+          "name": "Edit an existing assignment",
+          "expected": "The list shows the edited title.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Calculus Problem Set"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "Calculus"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2030-02-10"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Edit \"Calculus Problem Set\""
+              }
+            },
+            {
+              "action": "expectValue",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Calculus Problem Set"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Calculus Problem Set 4"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Save changes"
+              }
+            },
+            {
+              "action": "expectVisible",
+              "target": {
+                "text": "Calculus Problem Set 4"
+              }
+            },
+            {
+              "action": "expectCount",
+              "target": {
+                "testId": "assignment-item"
+              },
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-004",
+      "title": "Filter by course",
+      "category": "functional",
+      "priority": "medium",
+      "tests": [
+        {
+          "id": "TEST-005",
+          "name": "Filter assignments by course",
+          "expected": "Only History assignments remain visible.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Cell Biology Quiz"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "Biology"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2030-04-01"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Cold War Essay"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "History"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2030-04-02"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "expectCount",
+              "target": {
+                "testId": "assignment-item"
+              },
+              "count": 2
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Filter by course"
+              },
+              "value": "History"
+            },
+            {
+              "action": "expectCount",
+              "target": {
+                "testId": "assignment-item"
+              },
+              "count": 1
+            },
+            {
+              "action": "expectVisible",
+              "target": {
+                "text": "Cold War Essay"
+              }
+            },
+            {
+              "action": "expectHidden",
+              "target": {
+                "text": "Cell Biology Quiz"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-005",
+      "title": "Completion status",
+      "category": "functional",
+      "priority": "medium",
+      "tests": [
+        {
+          "id": "TEST-006",
+          "name": "Mark an assignment complete",
+          "expected": "The assignment shows as completed.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Poetry Analysis"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "Literature"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2030-06-01"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "check",
+              "target": {
+                "role": "checkbox",
+                "name": "Mark \"Poetry Analysis\" complete"
+              }
+            },
+            {
+              "action": "expectChecked",
+              "target": {
+                "role": "checkbox",
+                "name": "Mark \"Poetry Analysis\" complete"
+              },
+              "checked": true
+            },
+            {
+              "action": "expectVisible",
+              "target": {
+                "text": "Completed",
+                "exact": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-006",
+      "title": "Persistence",
+      "category": "persistence",
+      "priority": "critical",
+      "tests": [
+        {
+          "id": "TEST-007",
+          "name": "Assignment survives a page refresh",
+          "criteria": [
+            1
+          ],
+          "expected": "After reload the assignment is still listed.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Genetics Worksheet"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "Biology"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2030-01-20"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "expectVisible",
+              "target": {
+                "text": "Genetics Worksheet"
+              }
+            },
+            {
+              "action": "reload",
+              "description": "Refresh the browser"
+            },
+            {
+              "action": "expectVisible",
+              "target": {
+                "text": "Genetics Worksheet"
+              },
+              "description": "Assignment is still listed after refresh"
+            }
+          ]
+        },
+        {
+          "id": "TEST-008",
+          "name": "Completion state survives a page refresh",
+          "criteria": [
+            2
+          ],
+          "expected": "After reload the assignment is still checked.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Derivatives Homework"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "Calculus"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2030-01-22"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "check",
+              "target": {
+                "role": "checkbox",
+                "name": "Mark \"Derivatives Homework\" complete"
+              }
+            },
+            {
+              "action": "reload"
+            },
+            {
+              "action": "expectChecked",
+              "target": {
+                "role": "checkbox",
+                "name": "Mark \"Derivatives Homework\" complete"
+              },
+              "checked": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-007",
+      "title": "Overdue assignments",
+      "category": "functional",
+      "priority": "medium",
+      "tests": [
+        {
+          "id": "TEST-009",
+          "name": "Past-due open assignment is marked overdue",
+          "expected": "An \"Overdue\" badge is shown.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Renaissance Reading"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "History"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2020-01-15"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "expectVisible",
+              "target": {
+                "testId": "overdue-badge"
+              }
+            },
+            {
+              "action": "expectText",
+              "target": {
+                "testId": "overdue-badge"
+              },
+              "text": "Overdue",
+              "exact": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-008",
+      "title": "Invalid due dates",
+      "category": "validation",
+      "priority": "medium",
+      "tests": [
+        {
+          "id": "TEST-010",
+          "name": "Reject a due date before 2000",
+          "criteria": [
+            1
+          ],
+          "expected": "A date error is shown and nothing is added.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Ancient Essay"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "History"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "1899-01-01"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "expectText",
+              "target": "#due-error",
+              "text": "Enter a valid due date"
+            },
+            {
+              "action": "expectCount",
+              "target": {
+                "testId": "assignment-item"
+              },
+              "count": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-009",
+      "title": "Accessible form",
+      "category": "accessibility",
+      "priority": "medium",
+      "tests": [
+        {
+          "id": "TEST-011",
+          "name": "Automated accessibility scan",
+          "expected": "No serious or critical axe-core violations.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "checkAccessibility",
+              "failOn": [
+                "serious",
+                "critical"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

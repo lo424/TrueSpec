@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Assignment Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Assignments</h1>
+      <p class="sub">Track coursework, due dates and progress.</p>
+    </div>
+    <p class="count" id="count" aria-live="polite"></p>
+  </header>
+
+  <main class="layout">
+    <section class="panel" aria-labelledby="form-heading">
+      <h2 id="form-heading">Add assignment</h2>
+      <form id="assignment-form" novalidate>
+        <input type="hidden" id="edit-id">
+        <div class="field">
+          <label for="title">Title</label>
+          <input id="title" name="title" autocomplete="off" data-testid="assignment-title" aria-describedby="title-error">
+          <p class="error" id="title-error" role="alert" hidden></p>
+        </div>
+        <div class="field">
+          <label for="course">Course</label>
+          <select id="course" name="course" data-testid="assignment-course" aria-describedby="course-error">
+            <option value="">Select a course</option>
+            <option>Biology</option>
+            <option>Calculus</option>
+            <option>History</option>
+            <option>Literature</option>
+          </select>
+          <p class="error" id="course-error" role="alert" hidden></p>
+        </div>
+        <div class="field">
+          <label for="due">Due date</label>
+          <input id="due" name="due" type="date" data-testid="assignment-due" aria-describedby="due-error">
+          <p class="error" id="due-error" role="alert" hidden></p>
+        </div>
+        <div class="actions">
+          <button type="submit" id="save" class="primary">Add assignment</button>
+          <button type="button" id="cancel-edit" hidden>Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel list-panel" aria-labelledby="list-heading">
+      <div class="list-head">
+        <h2 id="list-heading">Your assignments</h2>
+        <div class="filters">
+          <label for="filter-course">Filter by course</label>
+          <select id="filter-course" data-testid="filter-course">
+            <option value="">All courses</option>
+            <option>Biology</option>
+            <option>Calculus</option>
+            <option>History</option>
+            <option>Literature</option>
+          </select>
+          <label for="filter-status">Status</label>
+          <select id="filter-status" data-testid="filter-status">
+            <option value="all">All</option>
+            <option value="open">Open</option>
+            <option value="done">Completed</option>
+          </select>
+        </div>
+      </div>
+      <ul id="list" class="list" aria-label="Assignments"></ul>
+      <p id="empty" class="empty">No assignments yet. Add your first one.</p>
+    </section>
+  </main>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

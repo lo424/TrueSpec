@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Build, types, lint, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:e2e
+      - run: npm audit --omit=dev
+
+  dogfood:
+    # KiroProof verifies its own example app: the correct version must pass, and the
+    # intentionally broken version must fail with exactly the three expected tests.
+    name: KiroProof verifies the example app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:packages
+
+      - name: Start the example app
+        run: |
+          node examples/student-dashboard/server.mjs &
+          for i in $(seq 30); do curl -sf -o /dev/null http://127.0.0.1:4400/ && exit 0; sleep 1; done
+          echo "Example app did not start"; exit 1
+
+      - name: Verify the correct version (must pass)
+        run: |
+          node packages/cli/dist/index.js verify -p examples/student-dashboard --label "CI: reference" --junit kiroproof-results/reference.xml
+          node packages/cli/dist/index.js report -p examples/student-dashboard --latest --markdown >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify the intentionally broken version (must fail on TEST-003, TEST-007, TEST-008)
+        run: |
+          npm run demo:break
+          set +e
+          node packages/cli/dist/index.js verify -p examples/student-dashboard --label "CI: broken demo" --junit kiroproof-results/broken.xml
+          code=$?
+          set -e
+          node packages/cli/dist/index.js report -p examples/student-dashboard --latest --markdown >> "$GITHUB_STEP_SUMMARY"
+          test "$code" -eq 1 || { echo "Expected exit code 1 (tests failed), got $code"; exit 1; }
+          failing=$(node packages/cli/dist/index.js report -p examples/student-dashboard --latest --json \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).tests.filter(t=>t.status!=='passed').map(t=>t.id).join(',')))")
+          echo "Failing tests: $failing"
+          test "$failing" = "TEST-003,TEST-007,TEST-008"
+          npm run demo:fix
+
+      - name: Upload reports and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiroproof-reports
+          path: |
+            kiroproof-results/
+            examples/student-dashboard/.kiroproof/runs/
+          retention-days: 14

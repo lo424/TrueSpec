@@ -1,0 +1,32 @@
+# CLI reference
+
+Inside this repository: `npm run kiroproof -- <command>` (or `node packages/cli/dist/index.js <command>`). All commands default to the current directory; use `-p, --project <dir>`.
+
+| Command | Description |
+|---|---|
+| `init [--name] [--base-url] [--yes]` | Shows the files it would create; writes only with `--yes`; never overwrites an existing config. |
+| `verify [--test ID]… [--label text] [--headed] [--json] [--junit file]` | Runs verification. Ctrl+C cancels cleanly (unfinished tests are `not-run`). `--junit` also writes JUnit XML for CI test viewers. |
+| `report [--run ID \| --latest] [--json \| --markdown]` | Prints a stored report (latest completed by default). `--markdown` prints a summary table for `$GITHUB_STEP_SUMMARY` or a PR comment. |
+| `requirements [--json]` | Requirements with tests, latest status, acceptance criteria proven, and ambiguity warnings. |
+| `history [--json]` | All stored runs, newest first; corrupted reports are flagged, not fatal. |
+| `compare [base] [head] [--json]` | Newly passing / failing / unchanged / added / removed tests. Warns if the config changed. |
+| `doctor [--json]` | Node version, Chromium, state dir, config validity, app reachability, dashboard build. |
+| `serve [--port 4317]` | Dashboard + API on 127.0.0.1. Non-loopback hosts are refused. |
+| `mcp --project <dir>… [--no-registry]` | MCP server on stdio for Kiro. stdout is the protocol channel; logs go to stderr. |
+
+## Exit codes
+| Code | Meaning |
+|---|---|
+| 0 | Run passed / command succeeded |
+| 1 | At least one test failed or errored |
+| 2 | Usage or configuration problem (missing/invalid config, unknown test ID, bad flag) |
+| 3 | Run error: app unreachable, browser missing, cancelled, nothing executed |
+
+## CI example
+```yaml
+- run: node examples/student-dashboard/server.mjs &     # or start your own app
+- run: npx kiroproof verify --junit kiroproof-results/junit.xml
+- if: always()
+  run: npx kiroproof report --latest --markdown >> "$GITHUB_STEP_SUMMARY"
+```
+Skipped and not-run tests are written as `<skipped>` in the JUnit XML, never as passing. This repository's own workflow ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) does exactly this. It also checks that the intentionally broken example fails on exactly `TEST-003`, `TEST-007` and `TEST-008`.

@@ -1,0 +1,19 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+# KiroProof run evidence is machine-local (the .kiro/ directory is NOT ignored)
+.kiroproof/runs/
+.kiroproof/state.json
+examples/**/.kiroproof/runs/
+examples/**/data/
+test-results/
+playwright-report/
+coverage/
+.DS_Store
+*.log
+
+# Local assistant tooling (machine-specific)
+.claude/

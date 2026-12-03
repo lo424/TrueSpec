@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+:root, [data-theme="dark"] {
+  --kp-bg: #0B0D12; --kp-bg2: #11151D; --kp-card: #151A24; --kp-card2: #1A2030; --kp-line: #252C39;
+  --kp-accent: #8B7CFF; --kp-accent2: #A99CFF; --kp-ok: #32C98A; --kp-bad: #F06A75; --kp-warn: #EAB66A;
+  --kp-text: #F4F5FA; --kp-muted: #929BAD; --kp-on-accent: #0B0D12;
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --kp-bg: #F6F7FB; --kp-bg2: #EDEFF5; --kp-card: #FFFFFF; --kp-card2: #F3F4F9; --kp-line: #DCE0E9;
+  --kp-accent: #5B4BDB; --kp-accent2: #6E5FE6; --kp-ok: #15865A; --kp-bad: #C8303F; --kp-warn: #956514;
+  --kp-text: #11141B; --kp-muted: #5A6375; --kp-on-accent: #FFFFFF;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--kp-bg);
+  --color-bg2: var(--kp-bg2);
+  --color-card: var(--kp-card);
+  --color-card2: var(--kp-card2);
+  --color-line: var(--kp-line);
+  --color-accent: var(--kp-accent);
+  --color-accent2: var(--kp-accent2);
+  --color-ok: var(--kp-ok);
+  --color-bad: var(--kp-bad);
+  --color-warn: var(--kp-warn);
+  --color-fg: var(--kp-text);
+  --color-muted: var(--kp-muted);
+  --color-on-accent: var(--kp-on-accent);
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+html, body, #root { height: 100%; }
+body { background: var(--kp-bg); color: var(--kp-text); font-family: var(--font-sans); font-size: 14px; -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--kp-accent); outline-offset: 2px; border-radius: 6px; }
+::selection { background: color-mix(in srgb, var(--kp-accent) 35%, transparent); }
+* { scrollbar-width: thin; scrollbar-color: var(--kp-line) transparent; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+@keyframes kp-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.kp-in { animation: kp-in 140ms ease-out; }
+@keyframes kp-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.kp-pulse { animation: kp-pulse 1.4s ease-in-out infinite; }

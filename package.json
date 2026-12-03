@@ -1,0 +1,50 @@
+{
+  "name": "kiroproof-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "KiroProof \u2014 Don't trust generated code. Verify it.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "workspaces": [
+    "packages/core",
+    "packages/report-generator",
+    "packages/verification-engine",
+    "packages/server",
+    "packages/mcp-server",
+    "packages/cli",
+    "apps/dashboard"
+  ],
+  "scripts": {
+    "build": "tsc -b packages/cli packages/mcp-server packages/server && npm run build -w apps/dashboard",
+    "setup": "playwright install chromium && npm run build",
+    "build:packages": "tsc -b packages/cli packages/mcp-server packages/server",
+    "typecheck": "tsc -b packages/cli packages/mcp-server packages/server && tsc -p apps/dashboard --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",
+    "start": "node packages/cli/dist/index.js serve",
+    "kiroproof": "node packages/cli/dist/index.js",
+    "example": "node examples/student-dashboard/server.mjs",
+    "demo": "node scripts/demo-up.mjs",
+    "demo:break": "node scripts/demo.mjs break",
+    "demo:fix": "node scripts/demo.mjs fix",
+    "demo:status": "node scripts/demo.mjs status",
+    "audit": "npm audit --omit=dev",
+    "gen:schema": "node scripts/gen-schema.mjs"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2",
+    "eslint": "^10.16.0",
+    "@eslint/js": "^10.0.0",
+    "typescript-eslint": "^8.74.0",
+    "globals": "^17.15.0",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24"
+  }
+}
