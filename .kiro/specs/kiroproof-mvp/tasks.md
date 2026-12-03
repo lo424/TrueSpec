@@ -234,7 +234,7 @@ This file maps requirements (KP-1 through KP-12) to actionable tasks, marks what
 
 ### High Priority (MVP Completion)
 
-- [ ] **Property-based tests for core invariants** 
+- [~] **Property-based tests for core invariants** 
   - Use `fast-check` to test core functions:
     - `resolveInside()` always returns a path within the root, even with adversarial inputs
     - `compareRuns()` output is deterministic given same inputs
@@ -290,5 +290,5 @@ This file maps requirements (KP-1 through KP-12) to actionable tasks, marks what
 - [x] Security model implemented (paths, Origin, Host, secrets)
 - [x] Repair loop functional (run → evidence → record → rerun)
 - [x] Dashboard pages functional (all pages with proper backing)
-- [ ] Property-based tests for core invariants
+- [x] Property-based tests for core invariants
 - [ ] WCAG compliance audit performed
