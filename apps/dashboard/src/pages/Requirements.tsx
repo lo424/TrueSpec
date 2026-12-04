@@ -256,7 +256,7 @@ function AiDraftButton({ req }: { req: RequirementDTO }) {
         icon={<Sparkles className="size-3.5" aria-hidden />}
         loading={busy}
         disabled={!configured || !projectId || req.acceptanceCriteria.length === 0}
-        title={!configured ? 'Set ANTHROPIC_API_KEY before starting kiroproof serve to enable this.' : req.acceptanceCriteria.length === 0 ? 'Add acceptance criteria first.' : `Sends this requirement and the app's button/label names to Anthropic (${status.data?.model}).`}
+        title={!configured ? 'Set GEMINI_API_KEY (free from Google AI Studio) or ANTHROPIC_API_KEY before starting kiroproof serve.' : req.acceptanceCriteria.length === 0 ? 'Add acceptance criteria first.' : `${status.data?.note} Model: ${status.data?.model}.`}
         onClick={async () => {
           if (!projectId) return;
           setBusy(true);
@@ -270,9 +270,10 @@ function AiDraftButton({ req }: { req: RequirementDTO }) {
             setBusy(false);
           }
         }}
-      >Draft tests with Claude</Button>
+      >{status.data?.provider === 'gemini' ? 'Draft tests with Gemini' : 'Draft tests with Claude'}</Button>
       {note && <span className="text-[11.5px] text-muted mt-1 max-w-xs">{note}</span>}
-      {!configured && status.data && <span className="text-[11px] text-muted mt-1">Optional · needs ANTHROPIC_API_KEY</span>}
+      {!configured && status.data && <span className="text-[11px] text-muted mt-1">Optional · needs GEMINI_API_KEY or ANTHROPIC_API_KEY</span>}
+      {configured && status.data?.provider === 'gemini' && <span className="text-[11px] text-warn mt-1 max-w-xs">Free Gemini tier: Google may use what you send to improve its products. Don’t use it for confidential specs.</span>}
     </span>
   );
 }

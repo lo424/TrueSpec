@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { collectPageInventory, renderReportPdf } from '@kiroproof/verification-engine';
-import { AI_MODEL, aiConfigured, draftTestsWithClaude } from './ai.js';
+import { aiConfigured, aiDataNote, aiModel, aiProvider, draftTestsWithAi } from './ai.js';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { z } from 'zod';
@@ -368,7 +368,7 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
 
   // Optional AI drafting (needs ANTHROPIC_API_KEY). Drafts are validated by KiroProof and saved as skipped tests.
   app.get('/api/audit', route(() => ({ readOnly: !!opts.readOnly, entries: readAudit(200) })));
-  app.get('/api/ai/status', route(() => ({ configured: aiConfigured(), model: AI_MODEL })));
+  app.get('/api/ai/status', route(() => ({ configured: aiConfigured(), provider: aiProvider(), model: aiConfigured() ? aiModel() : null, note: aiDataNote() })));
   app.post('/api/projects/:id/requirements/:reqId/ai-tests', route(async (req) => {
     const p = project(req);
     const reqId = String((req.params as { reqId: string }).reqId);
@@ -378,7 +378,7 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
     if (!r) throw new KiroProofError('REQUIREMENT_NOT_FOUND', `Requirement ${reqId} not found`);
     const inventory = await collectPageInventory(loaded.config.baseURL).catch(() => []);
     const example = loaded.requirements.flatMap((x) => x.tests).find((t) => !t.skip) ?? null;
-    const result = await draftTestsWithClaude({ id: r.id, title: r.title, description: r.description, acceptanceCriteria: r.acceptanceCriteria }, inventory, example);
+    const result = await draftTestsWithAi({ id: r.id, title: r.title, description: r.description, acceptanceCriteria: r.acceptanceCriteria }, inventory, example);
     const existing = new Set(loaded.requirements.flatMap((x) => x.tests.map((t) => t.id)));
     let n = 1;
     const nextId = () => {

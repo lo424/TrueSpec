@@ -104,4 +104,11 @@ When a run ends in one of the listed statuses, KiroProof POSTs a summary to the 
 When a step fails because its target matched nothing, the failure includes up to three `suggestedLocators`: similar elements found on the page (by accessible name, label or test ID) with a similarity score. They are shown in the dashboard and returned to Kiro over MCP. KiroProof never edits a test by itself — a renamed element might be intended, or might be the bug.
 
 ### AI-drafted tests (optional)
-With `ANTHROPIC_API_KEY` set when the dashboard starts, a requirement's **Draft tests with Claude** button sends the requirement text and the app's visible button/label names to Anthropic (`claude-opus-5-5`). Every proposed step is validated against this schema; invalid drafts are rejected with a reason, and valid ones are added as **skipped** tests tagged `ai-draft`. A model never decides pass or fail, and drafts don't count until a person reviews them and removes `skip`.
+Set **one** key before starting the dashboard and a requirement gets a **Draft tests with …** button:
+
+| Provider | Key | Model (override) |
+|---|---|---|
+| Google Gemini (free tier available) | `GEMINI_API_KEY` from Google AI Studio | `gemini-4-hydrogen` (`KIROPROOF_GEMINI_MODEL`) |
+| Anthropic Claude | `ANTHROPIC_API_KEY` | `claude-opus-5-5` |
+
+If both are set, Claude is used unless `KIROPROOF_AI_PROVIDER=gemini`. The button sends the requirement text and the app's visible button/label names (never code, results or credentials). **On Gemini's free tier, Google's terms allow it to use what you send to improve its products, and human reviewers may read it — don't use it for confidential specs; a billing-linked (paid) key doesn't have this.** Every proposed step is validated against this schema; invalid drafts are rejected with a reason, and valid ones are added as **skipped** tests tagged `ai-draft`. A model never decides pass or fail, and drafts don't count until a person reviews them and removes `skip`.
