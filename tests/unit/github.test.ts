@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { githubCloneDir, parseGitHubUrl } from '@kiroproof/core';
+import { githubCloneDir, parseGitHubUrl } from '@truespec/core';
 
 describe('GitHub links', () => {
   it('parses repository and branch links', () => {
@@ -24,7 +24,7 @@ describe('GitHub links', () => {
     expect(() => parseGitHubUrl('https://github.com/a/b/tree/a..b')).toThrow();
   });
 
-  it('clones into a predictable folder under KIROPROOF_HOME', () => {
+  it('clones into a predictable folder under TRUESPEC_HOME', () => {
     expect(githubCloneDir({ owner: 'a', repo: 'b', ref: 'feat/x' })).toMatch(/repos[\\/]a__b__feat_x$/);
   });
 });

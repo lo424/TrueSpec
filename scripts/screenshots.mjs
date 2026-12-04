@@ -16,7 +16,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Published screenshots must not reveal the machine's user name or folder layout:
 // replace absolute paths shown on the page with neutral placeholders (text only, layout unchanged).
 const variants = (p) => [p.replace(/\\/g, '\\\\'), p, p.replace(/\\/g, '/')];
-const replacements = [...variants(repo).map((v) => [v, '~/kiroproof']), ...variants(os.homedir()).map((v) => [v, '~'])];
+const replacements = [...variants(repo).map((v) => [v, '~/truespec']), ...variants(os.homedir()).map((v) => [v, '~'])];
 const redactLocalPaths = () =>
   page.evaluate((pairs) => {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

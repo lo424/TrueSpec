@@ -168,7 +168,7 @@
       "properties": {
         "webhookEnv": {
           "type": "string",
-          "pattern": "^KIROPROOF_[A-Z0-9_]+$"
+          "pattern": "^TRUESPEC_[A-Z0-9_]+$"
         },
         "on": {
           "default": [
@@ -607,7 +607,7 @@
                                 "properties": {
                                   "env": {
                                     "type": "string",
-                                    "pattern": "^KIROPROOF_[A-Z0-9_]+$"
+                                    "pattern": "^TRUESPEC_[A-Z0-9_]+$"
                                   }
                                 },
                                 "required": [
@@ -2861,5 +2861,5 @@
     "baseURL"
   ],
   "additionalProperties": false,
-  "title": "KiroProof configuration"
+  "title": "TrueSpec configuration"
 }

@@ -165,7 +165,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     try {
       const p = await api.addProject(path);
       await reloadState();
-      toast.push({ tone: 'success', title: `Opened ${p.name}`, body: p.hasConfig ? 'Configuration found.' : 'No kiroproof.config.json yet — you can create one.' });
+      toast.push({ tone: 'success', title: `Opened ${p.name}`, body: p.hasConfig ? 'Configuration found.' : 'No truespec.config.json yet — you can create one.' });
       return true;
     } catch (e) {
       const err = e as ApiError;

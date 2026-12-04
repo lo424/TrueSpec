@@ -4,10 +4,10 @@ dist/
 .env
 .env.*
 !.env.example
-# KiroProof run evidence is machine-local (the .kiro/ directory is NOT ignored)
-.kiroproof/runs/
-.kiroproof/state.json
-examples/**/.kiroproof/runs/
+# TrueSpec run evidence is machine-local (the .kiro/ directory is NOT ignored)
+.truespec/runs/
+.truespec/state.json
+examples/**/.truespec/runs/
 examples/**/data/
 test-results/
 playwright-report/

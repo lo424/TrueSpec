@@ -1,6 +1,6 @@
 # MCP integration (Kiro)
 
-KiroProof ships an MCP server built with the official TypeScript SDK (`@modelcontextprotocol/sdk`), using the **stdio** transport.
+TrueSpec ships an MCP server built with the official TypeScript SDK (`@modelcontextprotocol/sdk`), using the **stdio** transport.
 
 ## 1. Build
 ```bash
@@ -13,9 +13,9 @@ Kiro reads MCP servers from `.kiro/settings/mcp.json` (workspace) and `~/.kiro/s
 ```json
 {
   "mcpServers": {
-    "kiroproof": {
+    "truespec": {
       "command": "node",
-      "args": ["/abs/path/kiroproof/packages/cli/dist/index.js", "mcp", "--project", "/abs/path/to/app"],
+      "args": ["/abs/path/truespec/packages/cli/dist/index.js", "mcp", "--project", "/abs/path/to/app"],
       "disabled": false,
       "autoApprove": ["get_project_status", "list_requirements", "get_latest_report", "get_test_details", "get_failure_evidence", "compare_runs"]
     }
@@ -29,7 +29,7 @@ This repository's own `.kiro/settings/mcp.json` uses relative paths so it works 
 ## 3. Check the server
 ```bash
 node packages/cli/dist/index.js mcp --project examples/student-dashboard
-# stderr: KiroProof MCP server 0.1.0 ready on stdio (1 approved project(s))
+# stderr: TrueSpec MCP server 0.1.0 ready on stdio (1 approved project(s))
 ```
 `tests/integration/mcp-stdio.test.ts` performs exactly this handshake with the SDK's stdio client.
 
@@ -45,18 +45,18 @@ node packages/cli/dist/index.js mcp --project examples/student-dashboard
 | `compare_runs` | `project?`, `baseRunId?`, `headRunId?` | newly passing/failing etc. |
 | `record_repair_attempt` | `project?`, `runId`, `testId`, `summary`, `files?` | repair record (outcome `pending`) |
 
-Resource: `kiroproof://projects/<id>/latest-report` (JSON).
+Resource: `truespec://projects/<id>/latest-report` (JSON).
 
 `project` may be omitted when exactly one project is approved. Errors come back as `isError: true` with `{ "error": { "code", "message", "hint" } }`.
 
 ## 5. The repair loop
 1. `run_verification` → failures.
 2. `get_failure_evidence` for each failing test → Kiro sees the failed step, expected vs actual and the screenshot.
-3. Kiro edits the code (KiroProof never edits code).
+3. Kiro edits the code (TrueSpec never edits code).
 4. `record_repair_attempt` → logged as *pending*.
 5. `run_verification` → the repair becomes **verified-passing** or **still-failing** based solely on the new run.
 
-The dashboard shows each repair and its outcome under **History → Repair loop**, and the last MCP tool call under **Integrations** (recorded when a tool actually runs — KiroProof never claims a connection it hasn't observed).
+The dashboard shows each repair and its outcome under **History → Repair loop**, and the last MCP tool call under **Integrations** (recorded when a tool actually runs — TrueSpec never claims a connection it hasn't observed).
 
 ## Example prompt
-> Use KiroProof to verify the Student Assignment Dashboard. For every failing test, call get_failure_evidence, find the cause in examples/student-dashboard/public/js, fix it, call record_repair_attempt, then run_verification again and tell me the run IDs and counts.
+> Use TrueSpec to verify the Student Assignment Dashboard. For every failing test, call get_failure_evidence, find the cause in examples/student-dashboard/public/js, fix it, call record_repair_attempt, then run_verification again and tell me the run IDs and counts.

@@ -1,10 +1,10 @@
-# Tasks — KiroProof MVP
+# Tasks — TrueSpec MVP
 
 This file maps requirements (KP-1 through KP-12) to actionable tasks, marks what's implemented, and documents gaps.
 
 ## KP-1: Configuration
 
-- [x] **KP-1.1** Zod schema for `kiroproof.config.json` with full validation and JSON path errors
+- [x] **KP-1.1** Zod schema for `truespec.config.json` with full validation and JSON path errors
   - Status: ✅ DONE — `packages/core/src/schema.ts` exports config schema via `ConfigSchema`
   - Covered by: `tests/unit/schema.test.ts`
 
@@ -17,14 +17,14 @@ This file maps requirements (KP-1 through KP-12) to actionable tasks, marks what
 - [x] **KP-1.4** Reject JavaScript evaluation in config
   - Status: ✅ DONE — Only declarative Zod parsing; no `eval()` or dynamic code
 
-- [x] **KP-1.5** `kiroproof init` with confirmation
+- [x] **KP-1.5** `truespec init` with confirmation
   - Status: ✅ DONE — `packages/cli/src/index.ts` implements `init` command with file preview and `--yes` flag
 
 ---
 
 ## KP-2: Requirement Analysis
 
-- [x] **KP-2.1** Parse Markdown KiroProof format (`## REQ-001: Title`)
+- [x] **KP-2.1** Parse Markdown TrueSpec format (`## REQ-001: Title`)
   - Status: ✅ DONE — `packages/core/src/requirements.ts` includes markdown parsing
 
 - [x] **KP-2.2** Parse Kiro spec format (`### Requirement N:` with numbered criteria)
@@ -76,7 +76,7 @@ This file maps requirements (KP-1 through KP-12) to actionable tasks, marks what
 
 ## KP-4: Evidence
 
-- [x] **KP-4.1** Store runs as `.kiroproof/runs/<RUN-ID>/` with report.json, summary.json, report.html, screenshots/, traces/
+- [x] **KP-4.1** Store runs as `.truespec/runs/<RUN-ID>/` with report.json, summary.json, report.html, screenshots/, traces/
   - Status: ✅ DONE — `packages/core/src/runs.ts` and `fsutil.ts` manage directory structure
 
 - [x] **KP-4.2** Associate evidence with run ID, test ID, timestamp, relative path, content type
@@ -112,7 +112,7 @@ This file maps requirements (KP-1 through KP-12) to actionable tasks, marks what
 
 ## KP-6: CLI
 
-- [x] **KP-6.1** Provide `kiroproof init | verify | report | requirements | history | compare | doctor | serve | mcp`
+- [x] **KP-6.1** Provide `truespec init | verify | report | requirements | history | compare | doctor | serve | mcp`
   - Status: ✅ DONE — All commands in `packages/cli/src/index.ts`
 
 - [x] **KP-6.2** Exit codes: 0=pass, 1=failed tests, 2=usage/config error, 3=run error
@@ -256,7 +256,7 @@ This file maps requirements (KP-1 through KP-12) to actionable tasks, marks what
 - Cloud sync / multi-user
 - Visual regression testing
 - LLM-decided pass/fail (agent uses evidence only)
-- Automatic code repair inside KiroProof (Kiro handles repairs)
+- Automatic code repair inside TrueSpec (Kiro handles repairs)
 
 ---
 

@@ -21,14 +21,14 @@ export type ErrorCode =
   | 'INTERNAL';
 
 /** An expected, user-explainable failure. `hint` tells the user what to do next. */
-export class KiroProofError extends Error {
+export class TrueSpecError extends Error {
   readonly code: ErrorCode;
   readonly hint: string | undefined;
   readonly details: unknown;
 
   constructor(code: ErrorCode, message: string, hint?: string, details?: unknown) {
     super(message);
-    this.name = 'KiroProofError';
+    this.name = 'TrueSpecError';
     this.code = code;
     this.hint = hint;
     this.details = details;
@@ -44,16 +44,16 @@ export class KiroProofError extends Error {
   }
 }
 
-/** Normalizes any thrown value into a KiroProofError without leaking stack traces. */
-export function toKiroProofError(err: unknown): KiroProofError {
-  if (err instanceof KiroProofError) return err;
+/** Normalizes any thrown value into a TrueSpecError without leaking stack traces. */
+export function toTrueSpecError(err: unknown): TrueSpecError {
+  if (err instanceof TrueSpecError) return err;
   const e = err as NodeJS.ErrnoException | undefined;
   if (e && (e.code === 'EACCES' || e.code === 'EPERM')) {
-    return new KiroProofError('PERMISSION_DENIED', `Permission denied: ${e.path ?? 'file'}`, 'Check file permissions for the project directory.');
+    return new TrueSpecError('PERMISSION_DENIED', `Permission denied: ${e.path ?? 'file'}`, 'Check file permissions for the project directory.');
   }
   if (e && e.code === 'ENOENT') {
-    return new KiroProofError('PROJECT_NOT_FOUND', `Not found: ${e.path ?? 'path'}`, 'Check that the path exists.');
+    return new TrueSpecError('PROJECT_NOT_FOUND', `Not found: ${e.path ?? 'path'}`, 'Check that the path exists.');
   }
   const message = err instanceof Error ? err.message : String(err);
-  return new KiroProofError('INTERNAL', message || 'Unexpected error');
+  return new TrueSpecError('INTERNAL', message || 'Unexpected error');
 }

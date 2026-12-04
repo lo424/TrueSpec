@@ -164,7 +164,7 @@ export interface RunReport {
   status: RunStatus;
   runError?: RunError;
   environment: {
-    kiroproofVersion: string;
+    truespecVersion: string;
     node: string;
     platform: string;
     browser: string;

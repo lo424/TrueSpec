@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { kiroproofHome } from './registry.js';
+import { truespecHome } from './registry.js';
 
 /** One state-changing action taken through the dashboard API or an MCP tool. Stored locally only. */
 export interface AuditEntry {
   at: string;
-  /** OS account that ran the KiroProof process. */
+  /** OS account that ran the TrueSpec process. */
   user: string;
   source: 'dashboard' | 'mcp' | 'cli';
   action: string;
@@ -16,7 +16,7 @@ export interface AuditEntry {
   project?: string;
 }
 
-const file = () => path.join(kiroproofHome(), 'audit.jsonl');
+const file = () => path.join(truespecHome(), 'audit.jsonl');
 let cachedUser: string | null = null;
 const user = () => {
   if (cachedUser === null) {
@@ -32,7 +32,7 @@ const user = () => {
 /** Appends one line; never throws (auditing must not break the action it records). Keeps the last ~5000 lines. */
 export function recordAudit(e: Omit<AuditEntry, 'at' | 'user'>): void {
   try {
-    fs.mkdirSync(kiroproofHome(), { recursive: true });
+    fs.mkdirSync(truespecHome(), { recursive: true });
     fs.appendFileSync(file(), JSON.stringify({ at: new Date().toISOString(), user: user(), ...e }) + '\n');
     const stat = fs.statSync(file());
     if (stat.size > 2_000_000) {

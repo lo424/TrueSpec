@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateMutants } from '@kiroproof/verification-engine';
+import { generateMutants } from '@truespec/verification-engine';
 
 describe('mutation generation', () => {
   it('mutates operators in code but never inside strings or comments', () => {

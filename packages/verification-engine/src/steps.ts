@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { BrowserContext, Locator as PwLocator, Page } from 'playwright';
-import { SECRET_MASK, redact, redactUrl, type A11yViolation, type FailureInfo, type PerformanceMetrics, type Step, type VisualResult, type StepValue } from '@kiroproof/core';
+import { SECRET_MASK, redact, redactUrl, type A11yViolation, type FailureInfo, type PerformanceMetrics, type Step, type VisualResult, type StepValue } from '@truespec/core';
 import { describeLocator, looksSensitive, toLocator } from './locator.js';
 
 /** A step failure with enough information to explain it to a human or an agent. */
@@ -100,7 +100,7 @@ const PERF_SNIPPET = `(async () => {
 
 
 /**
- * Reads the browser's own performance entries for the current page. Fixed, KiroProof-owned snippet — never
+ * Reads the browser's own performance entries for the current page. Fixed, TrueSpec-owned snippet — never
  * user-supplied code. Values the browser did not report are left undefined rather than guessed.
  */
 export async function measurePerformance(page: Page): Promise<PerformanceMetrics | undefined> {
@@ -171,7 +171,7 @@ export async function executeStep(ctx: StepContext, step: Step): Promise<void> {
     case 'clearStorage': {
       await ctx.context.clearCookies();
       if (/^https?:/.test(page.url())) {
-        // Fixed, KiroProof-owned snippet — never user-supplied code.
+        // Fixed, TrueSpec-owned snippet — never user-supplied code.
         await page.evaluate(() => {
           localStorage.clear();
           sessionStorage.clear();

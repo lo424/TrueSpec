@@ -18,7 +18,7 @@ const state = () => (read(live) === read(reference) ? 'reference (correct)' : re
 if (cmd === 'break') {
   fs.copyFileSync(buggy, live);
   console.log('Installed the INTENTIONALLY BROKEN store into examples/student-dashboard/public/js/store.js');
-  console.log('Expected KiroProof failures: TEST-003 (whitespace title), TEST-007 and TEST-008 (persistence).');
+  console.log('Expected TrueSpec failures: TEST-003 (whitespace title), TEST-007 and TEST-008 (persistence).');
 } else if (cmd === 'fix') {
   fs.copyFileSync(reference, live);
   console.log('Restored the reference store implementation.');

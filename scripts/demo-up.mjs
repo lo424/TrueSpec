@@ -12,7 +12,7 @@ const cli = path.join(root, 'packages', 'cli', 'dist', 'index.js');
 const dashboard = path.join(root, 'apps', 'dashboard', 'dist', 'index.html');
 
 if (!fs.existsSync(cli) || !fs.existsSync(dashboard)) {
-  console.error('KiroProof is not built yet. Run:\n  npm install\n  npx playwright install chromium\n  npm run build\nthen "npm run demo" again.');
+  console.error('TrueSpec is not built yet. Run:\n  npm install\n  npx playwright install chromium\n  npm run build\nthen "npm run demo" again.');
   process.exit(2);
 }
 
@@ -58,7 +58,7 @@ const inUse = (port) =>
 
 for (const [name, code, port, args] of [
   ['example', '36', 4400, [path.join(root, 'examples', 'student-dashboard', 'server.mjs')]],
-  ['kiroproof', '35', 4317, [cli, 'serve']],
+  ['truespec', '35', 4317, [cli, 'serve']],
 ]) {
   if (await inUse(port)) console.log(`${color(code, `[${name}]`.padEnd(12))} port ${port} is already in use — assuming it is already running and reusing it.`);
   else start(name, code, args);
@@ -67,7 +67,7 @@ if (children.length === 0) process.exit(0);
 
 setTimeout(() => {
   console.log(`
-${color('1', 'KiroProof demo is running')}
+${color('1', 'TrueSpec demo is running')}
   Dashboard     http://localhost:4317   → "Open example project" → "Run verification"
   Example app   http://localhost:4400
 

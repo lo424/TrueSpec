@@ -1,7 +1,7 @@
 ﻿import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import { criteriaStatus } from '@kiroproof/core';
-import type { TestStatus } from '@kiroproof/core';
+import { criteriaStatus } from '@truespec/core';
+import type { TestStatus } from '@truespec/core';
 
 describe('criteriaStatus() properties', () => {
   /**

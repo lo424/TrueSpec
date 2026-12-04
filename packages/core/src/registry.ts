@@ -2,12 +2,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { KiroProofError } from './errors.js';
+import { TrueSpecError } from './errors.js';
 import { readJsonSafe, writeJsonAtomic } from './fsutil.js';
 
-/** Global, per-user state lives in ~/.kiroproof (override with KIROPROOF_HOME). */
-export function kiroproofHome(): string {
-  return path.resolve(process.env.KIROPROOF_HOME || path.join(os.homedir(), '.kiroproof'));
+/** Global, per-user state lives in ~/.truespec (override with TRUESPEC_HOME). */
+export function truespecHome(): string {
+  return path.resolve(process.env.TRUESPEC_HOME || path.join(os.homedir(), '.truespec'));
 }
 
 export interface Preferences {
@@ -38,7 +38,7 @@ const DEFAULT_STATE: AppState = {
 };
 
 function statePath(): string {
-  return path.join(kiroproofHome(), 'state.json');
+  return path.join(truespecHome(), 'state.json');
 }
 
 /** Stable project ID derived from its absolute path. */
@@ -65,11 +65,11 @@ export function approveProject(dir: string, name?: string): ProjectEntry {
   try {
     real = fs.realpathSync.native(abs);
   } catch {
-    throw new KiroProofError('PROJECT_NOT_FOUND', `Directory not found: ${abs}`, 'Check the path and try again.');
+    throw new TrueSpecError('PROJECT_NOT_FOUND', `Directory not found: ${abs}`, 'Check the path and try again.');
   }
-  if (!fs.statSync(real).isDirectory()) throw new KiroProofError('PROJECT_NOT_FOUND', `Not a directory: ${abs}`);
+  if (!fs.statSync(real).isDirectory()) throw new TrueSpecError('PROJECT_NOT_FOUND', `Not a directory: ${abs}`);
   if (real === path.parse(real).root) {
-    throw new KiroProofError('PERMISSION_DENIED', 'Refusing to approve a filesystem root as a project', 'Select the project folder itself.');
+    throw new TrueSpecError('PERMISSION_DENIED', 'Refusing to approve a filesystem root as a project', 'Select the project folder itself.');
   }
   const state = readState();
   const id = projectIdFor(real);
@@ -96,7 +96,7 @@ export function forgetProject(id: string): void {
 
 export function getApprovedProject(id: string): ProjectEntry {
   const p = readState().projects.find((x) => x.id === id);
-  if (!p) throw new KiroProofError('PROJECT_NOT_APPROVED', `Unknown project ${id}`, 'Add the project in the dashboard or with "kiroproof serve".');
+  if (!p) throw new TrueSpecError('PROJECT_NOT_APPROVED', `Unknown project ${id}`, 'Add the project in the dashboard or with "truespec serve".');
   return p;
 }
 
@@ -143,7 +143,7 @@ export interface McpActivity {
 
 export function recordMcpActivity(a: McpActivity): void {
   try {
-    const file = path.join(kiroproofHome(), 'mcp-activity.json');
+    const file = path.join(truespecHome(), 'mcp-activity.json');
     const prev = readJsonSafe<McpActivity[]>(file);
     const list = prev.ok && Array.isArray(prev.value) ? prev.value : [];
     list.unshift(a);
@@ -154,6 +154,6 @@ export function recordMcpActivity(a: McpActivity): void {
 }
 
 export function readMcpActivity(): McpActivity[] {
-  const r = readJsonSafe<McpActivity[]>(path.join(kiroproofHome(), 'mcp-activity.json'));
+  const r = readJsonSafe<McpActivity[]>(path.join(truespecHome(), 'mcp-activity.json'));
   return r.ok && Array.isArray(r.value) ? r.value : [];
 }

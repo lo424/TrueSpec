@@ -1,6 +1,6 @@
 /* global document, NodeFilter, requestAnimationFrame, addEventListener, MutationObserver -- browser-side code in addInitScript/evaluate */
 // Records the browser scenes of the demo video with Playwright (real app, real runs — nothing staged).
-// Usage: node scripts/record-demo.mjs <scene>     scenes: problem | verify | proof
+// Usage: node scripts/record-demo.mjs <scene>     scenes: problem | verify | proof | integrations | evidence | halfsies
 // Needs `npm run demo` running (example app :4400, dashboard :4317). Output: recordings/<scene>.webm
 import fs from 'node:fs';
 import os from 'node:os';
@@ -41,7 +41,7 @@ await context.addInitScript(() => {
 });
 // Never show the machine's user name / folder layout in a published video.
 const variants = (p) => [p.replace(/\\/g, '\\\\'), p, p.replace(/\\/g, '/')];
-const pairs = [...variants(root).map((v) => [v, '~/kiroproof']), ...variants(os.homedir()).map((v) => [v, '~'])];
+const pairs = [...variants(root).map((v) => [v, '~/truespec']), ...variants(os.homedir()).map((v) => [v, '~'])];
 await context.addInitScript((pairs) => {
   const fix = (t) => { for (const [a, b] of pairs) t = t.split(a).join(b); return t; };
   const scrub = (node) => {
@@ -139,6 +139,54 @@ if (scene === 'problem') {
   }
   await click(nav('Traceability'));
   await pause(3000);
+} else if (scene === 'integrations') {
+  await openExampleProject();
+  await click(nav('Integrations'));
+  await pause(3500);
+  await scroll(500);
+  await pause(3000);
+  await scroll(700);
+  await pause(3000);
+} else if (scene === 'evidence') {
+  // Evidence of a stored failing run (run ID passed in).
+  await openExampleProject();
+  await page.goto(`${DASH}/evidence?run=${process.argv[3]}&test=TEST-007`);
+  await page.getByText('Tests in this run').first().waitFor({ timeout: 15_000 });
+  await pause(2500);
+  await scroll(700);
+  await pause(1500);
+  await scroll(900);
+  await pause(1500);
+  const shot = page.getByRole('button', { name: /Page at failure/ }).last();
+  await click(shot);
+  await pause(3500);
+  await page.keyboard.press('ArrowRight');
+  await pause(2500);
+  await page.keyboard.press('Escape');
+  await pause(800);
+} else if (scene === 'halfsies') {
+  // A second, unrelated app: a canvas game tested with drag gestures.
+  await page.goto(DASH);
+  await page.evaluate(async () => {
+    const st = await fetch('/api/state').then((r) => r.json());
+    const h = st.projects.find((p) => p.name === 'Halfsies');
+    if (h) await fetch(`/api/projects/${h.id}/activate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  });
+  await page.goto(DASH);
+  await pause(3000);
+  await click(nav('Traceability'));
+  await pause(2500);
+  await scroll(500);
+  await pause(2500);
+  await page.goto(`${DASH}/verification?test=TEST-008`);
+  await page.getByText(/Swipe across the board/).first().waitFor({ timeout: 15_000 });
+  await pause(3500);
+  // Put the example project back as the active one.
+  await page.evaluate(async () => {
+    const st = await fetch('/api/state').then((r) => r.json());
+    const ex = st.projects.find((p) => /student-dashboard[\\/]*$/.test(p.path));
+    if (ex) await fetch(`/api/projects/${ex.id}/activate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  });
 } else {
   console.error('scene must be one of: problem | verify | proof');
   process.exit(2);

@@ -34,9 +34,9 @@ jobs:
       - run: npm audit --omit=dev
 
   dogfood:
-    # KiroProof verifies its own example app: the correct version must pass, and the
+    # TrueSpec verifies its own example app: the correct version must pass, and the
     # intentionally broken version must fail with exactly the three expected tests.
-    name: KiroProof verifies the example app
+    name: TrueSpec verifies the example app
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -57,14 +57,14 @@ jobs:
 
       - name: Verify the correct version (must pass)
         run: |
-          node packages/cli/dist/index.js verify -p examples/student-dashboard --label "CI: reference" --junit kiroproof-results/reference.xml
+          node packages/cli/dist/index.js verify -p examples/student-dashboard --label "CI: reference" --junit truespec-results/reference.xml
           node packages/cli/dist/index.js report -p examples/student-dashboard --latest --markdown >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify the intentionally broken version (must fail on TEST-003, TEST-007, TEST-008)
         run: |
           npm run demo:break
           set +e
-          node packages/cli/dist/index.js verify -p examples/student-dashboard --label "CI: broken demo" --junit kiroproof-results/broken.xml
+          node packages/cli/dist/index.js verify -p examples/student-dashboard --label "CI: broken demo" --junit truespec-results/broken.xml
           code=$?
           set -e
           node packages/cli/dist/index.js report -p examples/student-dashboard --latest --markdown >> "$GITHUB_STEP_SUMMARY"
@@ -79,8 +79,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kiroproof-reports
+          name: truespec-reports
           path: |
-            kiroproof-results/
-            examples/student-dashboard/.kiroproof/runs/
+            truespec-results/
+            examples/student-dashboard/.truespec/runs/
           retention-days: 14

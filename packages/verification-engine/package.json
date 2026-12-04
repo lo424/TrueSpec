@@ -1,5 +1,5 @@
 {
-  "name": "@kiroproof/verification-engine",
+  "name": "@truespec/verification-engine",
   "version": "0.1.0",
   "license": "MIT",
   "type": "module",
@@ -16,8 +16,8 @@
   ],
   "dependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@kiroproof/core": "0.1.0",
-    "@kiroproof/report-generator": "0.1.0",
+    "@truespec/core": "0.1.0",
+    "@truespec/report-generator": "0.1.0",
     "pixelmatch": "^7.2.0",
     "playwright": "^1.65.2",
     "pngjs": "^7.0.0"

@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, firefox, webkit, errors as pwErrors, type Browser, type BrowserContext, type Page } from 'playwright';
 import {
-  KIROPROOF_VERSION,
-  KiroProofError,
+  TRUESPEC_VERSION,
+  TrueSpecError,
   applyRetention,
   coverageOf,
   listRunIds,
@@ -30,7 +30,7 @@ import {
   type ConsoleEntry,
   type Evidence,
   type FailureInfo,
-  type KiroProofConfig,
+  type TrueSpecConfig,
   type NetworkFailure,
   type RequirementResult,
   type RunError,
@@ -38,8 +38,8 @@ import {
   type StepResult,
   type TestDefinition,
   type TestResult,
-} from '@kiroproof/core';
-import { renderHtmlReport } from '@kiroproof/report-generator';
+} from '@truespec/core';
+import { renderHtmlReport } from '@truespec/report-generator';
 import { sendNotification } from './notify.js';
 import { compareImages } from './visual.js';
 import { suggestLocators } from './heal.js';
@@ -114,7 +114,7 @@ async function preflight(baseURL: string, timeout: number): Promise<RunError | n
     return {
       code: 'APP_UNREACHABLE',
       message: `Could not reach ${baseURL} (${(e as Error).name === 'AbortError' ? 'timed out' : ((e as { cause?: { code?: string } }).cause?.code ?? (e as Error).message)})`,
-      hint: 'Start your application (e.g. "npm run dev") and check that baseURL in kiroproof.config.json matches its address.',
+      hint: 'Start your application (e.g. "npm run dev") and check that baseURL in truespec.config.json matches its address.',
     };
   } finally {
     clearTimeout(timer);
@@ -131,15 +131,15 @@ async function launch(name: BrowserName, headless: boolean): Promise<Browser> {
   } catch (e) {
     const msg = (e as Error).message;
     if (/Executable doesn't exist|browserType.launch: .*not found|install/i.test(msg)) {
-      throw new KiroProofError('BROWSER_MISSING', `${LABEL[name]} for Playwright is not installed`, `Run: npx playwright install ${name}`);
+      throw new TrueSpecError('BROWSER_MISSING', `${LABEL[name]} for Playwright is not installed`, `Run: npx playwright install ${name}`);
     }
-    throw new KiroProofError('BROWSER_CRASHED', `Could not launch ${LABEL[name]}: ${redact(msg.split('\n')[0] ?? msg)}`, 'Run "kiroproof doctor" to diagnose.');
+    throw new TrueSpecError('BROWSER_CRASHED', `Could not launch ${LABEL[name]}: ${redact(msg.split('\n')[0] ?? msg)}`, 'Run "truespec doctor" to diagnose.');
   }
 }
 
 /**
- * Runs verification for a project and writes `.kiroproof/runs/<runId>/`.
- * Config/selection problems throw KiroProofError before a run exists; environment problems
+ * Runs verification for a project and writes `.truespec/runs/<runId>/`.
+ * Config/selection problems throw TrueSpecError before a run exists; environment problems
  * (app down, browser missing) produce a recorded run with status "error".
  */
 export async function runVerification(opts: RunOptions): Promise<RunReport> {
@@ -153,12 +153,12 @@ export async function runVerification(opts: RunOptions): Promise<RunReport> {
     const known = new Set(planned.map((p) => p.test.id));
     const unknown = [...want].filter((id) => !known.has(id));
     if (unknown.length) {
-      throw new KiroProofError('TEST_NOT_FOUND', `Unknown test ID(s): ${unknown.join(', ')}`, `Available: ${[...known].join(', ') || '(none)'}`);
+      throw new TrueSpecError('TEST_NOT_FOUND', `Unknown test ID(s): ${unknown.join(', ')}`, `Available: ${[...known].join(', ') || '(none)'}`);
     }
     selected = planned.filter((p) => want.has(p.test.id));
   }
   if (selected.length === 0) {
-    throw new KiroProofError('NO_TESTS', 'There are no tests to run', 'Add tests to a requirement in kiroproof.config.json, or accept suggested tests in the dashboard.');
+    throw new TrueSpecError('NO_TESTS', 'There are no tests to run', 'Add tests to a requirement in truespec.config.json, or accept suggested tests in the dashboard.');
   }
 
   const previousRunId = listRunIds(project.dir)[0];
@@ -215,7 +215,7 @@ export async function runVerification(opts: RunOptions): Promise<RunReport> {
     configHash: project.configHash,
     selection: { testIds: opts.testIds?.length ? opts.testIds : null },
     startedAt,
-    environment: { kiroproofVersion: KIROPROOF_VERSION, node: process.version, platform: `${process.platform}-${process.arch}`, browser: browserName, headless },
+    environment: { truespecVersion: TRUESPEC_VERSION, node: process.version, platform: `${process.platform}-${process.arch}`, browser: browserName, headless },
     ...(previousRunId ? { previousRunId } : {}),
     ...(source ? { source } : {}),
   };
@@ -272,7 +272,7 @@ export async function runVerification(opts: RunOptions): Promise<RunReport> {
         base.environment.browserVersion = browser.version();
         log('info', `Launched ${LABEL[browserName]} ${browser.version()} (${headless ? 'headless' : 'headed'})`);
       } catch (e) {
-        const err = e instanceof KiroProofError ? e : new KiroProofError('BROWSER_CRASHED', String(e));
+        const err = e instanceof TrueSpecError ? e : new TrueSpecError('BROWSER_CRASHED', String(e));
         runError = { code: err.code, message: err.message, ...(err.hint ? { hint: err.hint } : {}) };
         log('error', err.message);
       }
@@ -292,7 +292,7 @@ export async function runVerification(opts: RunOptions): Promise<RunReport> {
           try {
             browser = await launch(browserName, headless);
           } catch (e) {
-            const err = e as KiroProofError;
+            const err = e as TrueSpecError;
             runError = { code: err.code ?? 'BROWSER_CRASHED', message: err.message, ...(err.hint ? { hint: err.hint } : {}) };
             break;
           }
@@ -358,7 +358,7 @@ async function runTestWithRetries(
   browser: Browser,
   p: PlannedTest,
   index: number,
-  config: KiroProofConfig,
+  config: TrueSpecConfig,
   dir: string,
   runId: string,
   opts: RunOptions,
@@ -384,7 +384,7 @@ async function runTestOnce(
   browser: Browser,
   p: PlannedTest,
   attempt: number,
-  config: KiroProofConfig,
+  config: TrueSpecConfig,
   dir: string,
   runId: string,
   opts: RunOptions,
@@ -498,9 +498,9 @@ async function runTestOnce(
       visualCheck: async (name: string, png: Buffer, maxDiffRatio: number, threshold: number): Promise<VisualResult> => {
         const engine = opts.browser ?? config.browser.name;
         const projectRoot = path.resolve(opts.projectDir);
-        const baseDir = path.join(projectRoot, '.kiroproof', 'baselines', engine);
+        const baseDir = path.join(projectRoot, '.truespec', 'baselines', engine);
         // Baselines are per browser engine and per test (not per retry attempt).
-        const rel = toPosix(path.join('.kiroproof', 'baselines', engine, `${safeFileName(test.id)}-${name}.png`));
+        const rel = toPosix(path.join('.truespec', 'baselines', engine, `${safeFileName(test.id)}-${name}.png`));
         const file = path.join(projectRoot, rel);
         let res: VisualResult;
         if (!fs.existsSync(file) || opts.updateBaselines) {
@@ -604,7 +604,7 @@ async function runTestOnce(
         'Open a fresh browser profile (no cookies or stored data).',
         ...test.steps.slice(0, Math.max(failure.stepIndex + 1, 0)).map((s, i) => `${i + 1}. ${describeStep(s)}`),
         `Observe: expected ${failure.expected ?? 'the step to succeed'}, got ${failure.actual ?? failure.message}.`,
-        `Re-run just this test: kiroproof verify --test ${test.id}`,
+        `Re-run just this test: truespec verify --test ${test.id}`,
       ]
     : [];
 

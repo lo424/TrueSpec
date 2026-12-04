@@ -7,7 +7,7 @@ const fake = (parsed: unknown, stop_reason = 'end_turn') => ({ messages: { parse
 
 describe('AI test drafting', () => {
   const saved = process.env.ANTHROPIC_API_KEY;
-  afterEach(() => { if (saved === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = saved; delete process.env.GEMINI_API_KEY; delete process.env.KIROPROOF_AI_PROVIDER; });
+  afterEach(() => { if (saved === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = saved; delete process.env.GEMINI_API_KEY; delete process.env.TRUESPEC_AI_PROVIDER; });
 
   it('is off without credentials', async () => {
     delete process.env.ANTHROPIC_API_KEY;
@@ -15,7 +15,7 @@ describe('AI test drafting', () => {
     await expect(draftTestsWithClaude(req, [], null, fake({ tests: [] }))).rejects.toThrow(/no API key is set/);
   });
 
-  it('keeps only drafts whose steps pass KiroProof validation', async () => {
+  it('keeps only drafts whose steps pass TrueSpec validation', async () => {
     process.env.ANTHROPIC_API_KEY = 'test-key';
     const good = [{ action: 'navigate', path: '/' }, { action: 'click', target: { role: 'button', name: 'Add' } }, { action: 'expectText', target: '#title-error', text: 'required' }];
     const r = await draftTestsWithClaude(req, [], null, fake({ tests: [

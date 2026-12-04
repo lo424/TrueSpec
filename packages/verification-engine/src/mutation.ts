@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { resolveInside, type RunReport } from '@kiroproof/core';
+import { resolveInside, type RunReport } from '@truespec/core';
 import { runVerification } from './runner.js';
 
 export interface Mutant {
@@ -112,7 +112,7 @@ export async function runMutationTesting(opts: { projectDir: string; file: strin
   const projectDir = path.resolve(opts.projectDir);
   const abs = resolveInside(projectDir, opts.file);
   const original = fs.readFileSync(abs, 'utf8');
-  const backupDir = path.join(projectDir, '.kiroproof', 'mutation-backup');
+  const backupDir = path.join(projectDir, '.truespec', 'mutation-backup');
   fs.mkdirSync(backupDir, { recursive: true });
   const backup = path.join(backupDir, path.basename(abs));
   fs.writeFileSync(backup, original);
@@ -137,8 +137,8 @@ export async function runMutationTesting(opts: { projectDir: string; file: strin
         restore();
       }
       // Mutant runs are synthetic: keep their evidence, but out of the project's run history and analytics.
-      const from = path.join(projectDir, '.kiroproof', 'runs', r.runId);
-      const toDir = path.join(projectDir, '.kiroproof', 'mutation-runs');
+      const from = path.join(projectDir, '.truespec', 'runs', r.runId);
+      const toDir = path.join(projectDir, '.truespec', 'mutation-runs');
       fs.mkdirSync(toDir, { recursive: true });
       try {
         fs.renameSync(from, path.join(toDir, r.runId));

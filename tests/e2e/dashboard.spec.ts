@@ -36,15 +36,15 @@ test.beforeAll(async () => {
   const dashPort = await freePort();
   projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kp-e2e-app-'));
   const src = path.join(repoRoot, 'examples', 'student-dashboard');
-  fs.cpSync(src, projectDir, { recursive: true, filter: (s) => !s.includes(`${path.sep}.kiroproof${path.sep}runs`) });
+  fs.cpSync(src, projectDir, { recursive: true, filter: (s) => !s.includes(`${path.sep}.truespec${path.sep}runs`) });
   fs.copyFileSync(path.join(projectDir, 'demo', 'store.buggy.js'), path.join(projectDir, 'public', 'js', 'store.js'));
-  const cfgFile = path.join(projectDir, 'kiroproof.config.json');
+  const cfgFile = path.join(projectDir, 'truespec.config.json');
   const cfg = JSON.parse(fs.readFileSync(cfgFile, 'utf8'));
   cfg.baseURL = `http://localhost:${appPort}`;
   fs.writeFileSync(cfgFile, JSON.stringify(cfg, null, 2));
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'kp-e2e-home-'));
   procs.push(spawn(process.execPath, [path.join(projectDir, 'server.mjs')], { env: { ...process.env, PORT: String(appPort) }, stdio: 'ignore' }));
-  procs.push(spawn(process.execPath, [path.join(repoRoot, 'packages', 'cli', 'dist', 'index.js'), 'serve', '--port', String(dashPort)], { env: { ...process.env, KIROPROOF_HOME: home }, stdio: 'ignore' }));
+  procs.push(spawn(process.execPath, [path.join(repoRoot, 'packages', 'cli', 'dist', 'index.js'), 'serve', '--port', String(dashPort)], { env: { ...process.env, TRUESPEC_HOME: home }, stdio: 'ignore' }));
   dashboard = `http://localhost:${dashPort}`;
   await waitFor(`http://localhost:${appPort}/`);
   await waitFor(`${dashboard}/api/health`);

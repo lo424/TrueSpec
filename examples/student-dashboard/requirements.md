@@ -1,7 +1,7 @@
 # Student Assignment Dashboard — Requirements
 
-These are the product requirements given to the AI coding assistant. KiroProof imports this file
-(`requirementSources` in `kiroproof.config.json`) and links each requirement to executable tests.
+These are the product requirements given to the AI coding assistant. TrueSpec imports this file
+(`requirementSources` in `truespec.config.json`) and links each requirement to executable tests.
 
 ## REQ-001: Assignment creation
 - Category: functional

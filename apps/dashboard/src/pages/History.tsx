@@ -75,7 +75,7 @@ export function HistoryPage() {
     <div className="space-y-4 kp-in">
       <PageHeader
         title="History"
-        description={`${runs.length} run(s) stored in .kiroproof/runs`}
+        description={`${runs.length} run(s) stored in .truespec/runs`}
         actions={<Button variant="primary" disabled={picked.length !== 2} icon={<GitCompare className="size-4" aria-hidden />} onClick={() => {
           const [a, b] = [...picked].sort();
           setParams({ base: a!, head: b! });
@@ -127,7 +127,7 @@ export function HistoryPage() {
 
       <Card title="Repair loop" padded={false}>
         {repairs.length === 0 ? (
-          <EmptyState title="No repair attempts recorded">When Kiro fixes a failing test it calls <Mono>record_repair_attempt</Mono>. KiroProof then marks the repair verified only if a later run passes that test.</EmptyState>
+          <EmptyState title="No repair attempts recorded">When Kiro fixes a failing test it calls <Mono>record_repair_attempt</Mono>. TrueSpec then marks the repair verified only if a later run passes that test.</EmptyState>
         ) : (
           <ul className="divide-y divide-line">
             {repairs.map((r) => (

@@ -24,8 +24,8 @@ export function gitSource(projectDir: string): SourceInfo | undefined {
   const commit = git(projectDir, ['rev-parse', 'HEAD']);
   if (!commit || !/^[0-9a-f]{40,64}$/.test(commit)) return undefined;
   const branch = git(projectDir, ['rev-parse', '--abbrev-ref', 'HEAD']) ?? 'unknown';
-  // Only the project folder counts, and KiroProof's own run output is ignored.
-  const status = git(projectDir, ['status', '--porcelain', '--', '.', ':(exclude).kiroproof']);
+  // Only the project folder counts, and TrueSpec's own run output is ignored.
+  const status = git(projectDir, ['status', '--porcelain', '--', '.', ':(exclude).truespec']);
   return { commit, branch: branch.slice(0, 200), dirty: status === null ? false : status.length > 0 };
 }
 

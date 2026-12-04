@@ -7,7 +7,7 @@
       "trigger": "PreTaskExec",
       "action": {
         "type": "agent",
-        "prompt": "Before implementing this task, list the KP-n acceptance criteria from .kiro/specs/kiroproof-mvp/requirements.md that it covers. For each, name the test that will prove it. Follow .kiro/steering/testing.md and security.md. Do not mark the task done until those tests run green."
+        "prompt": "Before implementing this task, list the KP-n acceptance criteria from .kiro/specs/truespec-mvp/requirements.md that it covers. For each, name the test that will prove it. Follow .kiro/steering/testing.md and security.md. Do not mark the task done until those tests run green."
       }
     },
     {
@@ -18,13 +18,13 @@
       "timeout": 120
     },
     {
-      "name": "kiroproof-reverify-on-stop",
-      "description": "When the agent stops after editing the example app, ask it to prove the change with KiroProof instead of asserting it works.",
+      "name": "truespec-reverify-on-stop",
+      "description": "When the agent stops after editing the example app, ask it to prove the change with TrueSpec instead of asserting it works.",
       "trigger": "Stop",
       "enabled": false,
       "action": {
         "type": "agent",
-        "prompt": "If you changed files under examples/ during this turn, call the KiroProof MCP tool run_verification and report the real result (run ID, passed/failed counts). If a test still fails, call get_failure_evidence. Do not claim a fix works without a passing run. If you changed nothing under examples/, do nothing."
+        "prompt": "If you changed files under examples/ during this turn, call the TrueSpec MCP tool run_verification and report the real result (run ID, passed/failed counts). If a test still fails, call get_failure_evidence. Do not claim a fix works without a passing run. If you changed nothing under examples/, do nothing."
       }
     }
   ]

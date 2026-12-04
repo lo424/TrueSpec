@@ -1,4 +1,4 @@
-import type { RunReport } from '@kiroproof/core';
+import type { RunReport } from '@truespec/core';
 
 /** Only HTTPS endpoints, or plain HTTP on this machine (for local testing). */
 export function webhookAllowed(raw: string): boolean {
@@ -10,11 +10,11 @@ export function webhookAllowed(raw: string): boolean {
   }
 }
 
-export function notificationPayload(r: RunReport): { text: string; kiroproof: Record<string, unknown> } {
+export function notificationPayload(r: RunReport): { text: string; truespec: Record<string, unknown> } {
   const icon = r.status === 'passed' ? '✅' : r.status === 'cancelled' ? '⏹' : '❌';
   const failing = r.tests.filter((t) => t.status === 'failed' || t.status === 'error').map((t) => t.id);
-  const text = `${icon} KiroProof · ${r.project.name}: ${r.status.toUpperCase()} — ${r.summary.passed}/${r.summary.total} tests passed, ${r.coverage.verified}/${r.coverage.requirementsTotal} requirements verified${failing.length ? `. Failing: ${failing.slice(0, 10).join(', ')}` : ''} (run ${r.runId})`;
-  return { text, kiroproof: { runId: r.runId, status: r.status, summary: r.summary, coverage: r.coverage, failingTests: failing, trigger: r.trigger, source: r.source ?? null } };
+  const text = `${icon} TrueSpec · ${r.project.name}: ${r.status.toUpperCase()} — ${r.summary.passed}/${r.summary.total} tests passed, ${r.coverage.verified}/${r.coverage.requirementsTotal} requirements verified${failing.length ? `. Failing: ${failing.slice(0, 10).join(', ')}` : ''} (run ${r.runId})`;
+  return { text, truespec: { runId: r.runId, status: r.status, summary: r.summary, coverage: r.coverage, failingTests: failing, trigger: r.trigger, source: r.source ?? null } };
 }
 
 /** Sends the run summary. Never throws: a notification problem must not change the run result. */

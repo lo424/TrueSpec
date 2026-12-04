@@ -1,8 +1,8 @@
-# Requirements Document — KiroProof MVP
+# Requirements Document — TrueSpec MVP
 
 ## Introduction
 
-KiroProof is a local-first verification platform for AI-generated software. It connects written
+TrueSpec is a local-first verification platform for AI-generated software. It connects written
 requirements to executable browser checks, records evidence of what actually happened, and exposes
 that evidence to Kiro over MCP so an agent can investigate failures and re-verify its fixes.
 
@@ -13,7 +13,7 @@ for unwanted behavior). Requirement IDs here (`KP-n`) are referenced from `desig
 
 ## Glossary
 
-- **Project** — a local directory explicitly approved by the user that contains `kiroproof.config.json`.
+- **Project** — a local directory explicitly approved by the user that contains `truespec.config.json`.
 - **Requirement** — a statement of expected behavior with an ID, category, priority and source.
 - **Test** — an ordered list of declarative browser steps linked to exactly one requirement.
 - **Run** — one execution of a selection of tests, identified by a unique run ID.
@@ -28,11 +28,11 @@ for unwanted behavior). Requirement IDs here (`KP-n`) are referenced from `desig
 
 #### Acceptance Criteria
 
-1. WHEN a project is loaded THE SYSTEM SHALL validate `kiroproof.config.json` against a Zod schema and report every issue with its JSON path.
+1. WHEN a project is loaded THE SYSTEM SHALL validate `truespec.config.json` against a Zod schema and report every issue with its JSON path.
 2. IF the configuration contains duplicate requirement or test IDs THEN THE SYSTEM SHALL reject it and name the duplicates.
 3. IF a step navigates to an origin other than `baseURL` (or an explicitly allowed origin) THEN THE SYSTEM SHALL reject the configuration.
 4. THE SYSTEM SHALL NOT evaluate JavaScript contained in configuration files.
-5. WHEN `kiroproof init` runs THE SYSTEM SHALL show the files it will create and SHALL NOT overwrite an existing configuration.
+5. WHEN `truespec init` runs THE SYSTEM SHALL show the files it will create and SHALL NOT overwrite an existing configuration.
 
 ### Requirement 2: Requirement analysis
 
@@ -40,7 +40,7 @@ for unwanted behavior). Requirement IDs here (`KP-n`) are referenced from `desig
 
 #### Acceptance Criteria
 
-1. WHEN a Markdown file in the KiroProof format (`## REQ-001: Title`) is imported THE SYSTEM SHALL produce normalized requirements with source file and line.
+1. WHEN a Markdown file in the TrueSpec format (`## REQ-001: Title`) is imported THE SYSTEM SHALL produce normalized requirements with source file and line.
 2. WHEN a Kiro spec `requirements.md` (`### Requirement N: Title` with numbered acceptance criteria) is imported THE SYSTEM SHALL produce one requirement per section with its acceptance criteria.
 3. WHEN a JSON requirements file is imported THE SYSTEM SHALL validate it with the same schema as inline requirements.
 4. WHEN a requirement uses unmeasurable language (e.g. "fast", "user-friendly") without a number THE SYSTEM SHALL flag it as ambiguous and explain what is missing.
@@ -68,7 +68,7 @@ for unwanted behavior). Requirement IDs here (`KP-n`) are referenced from `desig
 
 #### Acceptance Criteria
 
-1. THE SYSTEM SHALL store each run under `.kiroproof/runs/<RUN-ID>/` with `report.json`, `summary.json`, `report.html`, `screenshots/`, `traces/` and `logs/`.
+1. THE SYSTEM SHALL store each run under `.truespec/runs/<RUN-ID>/` with `report.json`, `summary.json`, `report.html`, `screenshots/`, `traces/` and `logs/`.
 2. THE SYSTEM SHALL associate every evidence item with run ID, test ID, timestamp, relative path and content type.
 3. THE SYSTEM SHALL record browser console errors, uncaught page errors and failed network requests without headers, cookies or request bodies.
 4. THE SYSTEM SHALL redact secret-looking values from logs and reports and mask password inputs in screenshots.
@@ -87,7 +87,7 @@ for unwanted behavior). Requirement IDs here (`KP-n`) are referenced from `desig
 
 #### Acceptance Criteria
 
-1. THE SYSTEM SHALL provide `kiroproof init | verify | report | requirements | history | compare | doctor | serve | mcp`.
+1. THE SYSTEM SHALL provide `truespec init | verify | report | requirements | history | compare | doctor | serve | mcp`.
 2. WHEN `verify` finishes THE SYSTEM SHALL exit 0 on pass, 1 on failed tests, 2 on configuration/usage errors and 3 on run errors.
 3. THE CLI SHALL support non-interactive use and a `--json` output mode.
 
@@ -126,7 +126,7 @@ for unwanted behavior). Requirement IDs here (`KP-n`) are referenced from `desig
 #### Acceptance Criteria
 
 1. THE repository SHALL include a Student Assignment Dashboard example with create, edit, filter, complete, persistence, validation, overdue and invalid-date behavior.
-2. THE repository SHALL include an intentionally broken, clearly labeled variant that KiroProof detects with real failures.
+2. THE repository SHALL include an intentionally broken, clearly labeled variant that TrueSpec detects with real failures.
 3. WHEN the bug is fixed THE SYSTEM SHALL show the same tests passing in a subsequent run and record both runs in history.
 
 ### Requirement 11: Acceptance-criteria traceability

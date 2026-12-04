@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { assertRunId, evidencePath, resolveInside, safeFileName } from '@kiroproof/core';
+import { assertRunId, evidencePath, resolveInside, safeFileName } from '@truespec/core';
 import { tmpDir } from '../helpers.js';
 
 describe('resolveInside (path traversal protection)', () => {
@@ -38,7 +38,7 @@ describe('run IDs and file names', () => {
   });
   it('evidencePath refuses to leave the run directory', () => {
     const proj = tmpDir('kp-proj-');
-    const runDir = path.join(proj, '.kiroproof', 'runs', 'RUN-20261202-101500-ab12');
+    const runDir = path.join(proj, '.truespec', 'runs', 'RUN-20261202-101500-ab12');
     fs.mkdirSync(path.join(runDir, 'screenshots'), { recursive: true });
     fs.writeFileSync(path.join(runDir, 'screenshots', 'a.png'), 'x');
     fs.writeFileSync(path.join(proj, '.env'), 'SECRET=1');

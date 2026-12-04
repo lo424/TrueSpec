@@ -114,7 +114,7 @@ export function TestDetail({ test, runId, showRequirementLink = true }: { test: 
                   </li>
                 ))}
               </ul>
-              <p className="text-[11.5px] text-muted mt-1">Suggestions only — KiroProof never edits a test. If the element was renamed on purpose, update the step’s <code className="font-mono">target</code>; if not, this may be a real bug.</p>
+              <p className="text-[11.5px] text-muted mt-1">Suggestions only — TrueSpec never edits a test. If the element was renamed on purpose, update the step’s <code className="font-mono">target</code>; if not, this may be a real bug.</p>
             </div>
           )}
         </div>
@@ -180,7 +180,7 @@ export function TestDetail({ test, runId, showRequirementLink = true }: { test: 
               </li>
             ))}
           </ul>
-          <p className="text-[11.5px] text-muted mt-1">Baselines live in <Mono>.kiroproof/baselines/</Mono> (commit them). Accept intended changes with <Mono>kiroproof verify --update-baselines</Mono>.</p>
+          <p className="text-[11.5px] text-muted mt-1">Baselines live in <Mono>.truespec/baselines/</Mono> (commit them). Accept intended changes with <Mono>truespec verify --update-baselines</Mono>.</p>
         </div>
       )}
 

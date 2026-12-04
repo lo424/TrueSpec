@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverageOf, criteriaStatus, overallStatus, requirementStatus, summarizeTests } from '@kiroproof/core';
+import { coverageOf, criteriaStatus, overallStatus, requirementStatus, summarizeTests } from '@truespec/core';
 
 describe('status aggregation', () => {
   it('counts each status separately and never folds skipped/not-run into passed', () => {

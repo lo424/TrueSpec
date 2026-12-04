@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import { redact } from '@kiroproof/core';
+import { redact } from '@truespec/core';
 
 describe('redact() properties', () => {
   /**

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { KiroProofError } from './errors.js';
+import { TrueSpecError } from './errors.js';
 import {
   categorySchema,
   formatIssues,
@@ -12,7 +12,7 @@ import {
   type TestDefinition,
 } from './schema.js';
 
-export type SourceFormat = 'kiroproof-markdown' | 'kiro-spec' | 'json';
+export type SourceFormat = 'truespec-markdown' | 'kiro-spec' | 'json';
 
 export interface ImportedRequirement {
   id: string;
@@ -41,11 +41,11 @@ export interface ImportResult {
 export function detectFormat(fileName: string, content: string): SourceFormat {
   if (/\.json$/i.test(fileName)) return 'json';
   if (/^#{2,3}\s+Requirement\s+\d+/im.test(content)) return 'kiro-spec';
-  if (/^##\s+[A-Za-z][A-Za-z0-9_-]*-\d+\s*[:—–-]/m.test(content)) return 'kiroproof-markdown';
-  throw new KiroProofError(
+  if (/^##\s+[A-Za-z][A-Za-z0-9_-]*-\d+\s*[:—–-]/m.test(content)) return 'truespec-markdown';
+  throw new TrueSpecError(
     'IMPORT_UNSUPPORTED',
     `${fileName} is not in a supported requirements format`,
-    'Supported: KiroProof Markdown ("## REQ-001: Title"), Kiro spec requirements.md ("### Requirement 1: Title"), or JSON.',
+    'Supported: TrueSpec Markdown ("## REQ-001: Title"), Kiro spec requirements.md ("### Requirement 1: Title"), or JSON.',
   );
 }
 
@@ -53,13 +53,13 @@ export function parseRequirementsSource(fileName: string, content: string): Impo
   const format = detectFormat(fileName, content);
   if (format === 'json') return parseJsonRequirements(fileName, content);
   if (format === 'kiro-spec') return parseKiroSpec(fileName, content);
-  return parseKiroProofMarkdown(fileName, content);
+  return parseTrueSpecMarkdown(fileName, content);
 }
 
 const META_RE = /^\s*(?:[-*]\s*)?(?:\*\*)?(category|priority)(?:\*\*)?\s*:\s*(?:\*\*)?\s*([A-Za-z-]+)/i;
 
 /** `## REQ-001: Title` sections with optional `Category:` / `Priority:` lines and bullet acceptance criteria. */
-export function parseKiroProofMarkdown(fileName: string, content: string): ImportResult {
+export function parseTrueSpecMarkdown(fileName: string, content: string): ImportResult {
   const lines = content.split(/\r?\n/);
   const out: ImportedRequirement[] = [];
   const warnings: string[] = [];
@@ -121,7 +121,7 @@ export function parseKiroProofMarkdown(fileName: string, content: string): Impor
     if (line.trim()) c.desc.push(line.trim());
   });
   flush();
-  return { format: 'kiroproof-markdown', requirements: dedupe(out, warnings), warnings };
+  return { format: 'truespec-markdown', requirements: dedupe(out, warnings), warnings };
 }
 
 /** Kiro spec `requirements.md`: `### Requirement N: Title`, `**User Story:**`, `#### Acceptance Criteria` numbered list. */
@@ -190,11 +190,11 @@ export function parseJsonRequirements(fileName: string, content: string): Import
   try {
     data = JSON.parse(content);
   } catch (e) {
-    throw new KiroProofError('CONFIG_INVALID', `${fileName} is not valid JSON: ${(e as Error).message}`);
+    throw new TrueSpecError('CONFIG_INVALID', `${fileName} is not valid JSON: ${(e as Error).message}`);
   }
   const parsed = jsonFileSchema.safeParse(data);
   if (!parsed.success) {
-    throw new KiroProofError('CONFIG_INVALID', `${fileName} does not match the requirements schema`, 'Each item needs at least "id" and "title".', formatIssues(parsed.error));
+    throw new TrueSpecError('CONFIG_INVALID', `${fileName} does not match the requirements schema`, 'Each item needs at least "id" and "title".', formatIssues(parsed.error));
   }
   const list = Array.isArray(parsed.data) ? parsed.data : parsed.data.requirements;
   const warnings: string[] = [];
@@ -208,7 +208,7 @@ export function parseJsonRequirements(fileName: string, content: string): Import
     source: fileName,
   }));
   if (list.some((r) => r.tests.length > 0)) {
-    warnings.push('Tests inside imported JSON requirement files are ignored; define tests in kiroproof.config.json.');
+    warnings.push('Tests inside imported JSON requirement files are ignored; define tests in truespec.config.json.');
   }
   return { format: 'json', requirements: dedupe(reqs, warnings), warnings };
 }
@@ -283,7 +283,7 @@ export function suggestTests(req: { id: string; title: string; description?: str
     return id;
   };
   const quoted = [...`${req.title} ${req.description ?? ''} ${(req.acceptanceCriteria ?? []).join(' ')}`.matchAll(/"([^"]{1,60})"/g)].map((m) => m[1]!);
-  const sample = quoted[0] ?? 'KiroProof sample';
+  const sample = quoted[0] ?? 'TrueSpec sample';
   const mk = (name: string, rationale: string, steps: Step[]): SuggestedTest => ({ id: nextId(), name, rationale, suggested: true, steps });
   switch (req.category) {
     case 'persistence':

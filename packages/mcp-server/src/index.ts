@@ -4,8 +4,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import {
-  KIROPROOF_VERSION,
-  KiroProofError,
+  TRUESPEC_VERSION,
+  TrueSpecError,
   assertRunId,
   compareRuns,
   evidencePath,
@@ -25,15 +25,15 @@ import {
   redact,
   recordRepair,
   repairsWithOutcome,
-  toKiroProofError,
+  toTrueSpecError,
   type RunReport,
-} from '@kiroproof/core';
-import { runVerification } from '@kiroproof/verification-engine';
+} from '@truespec/core';
+import { runVerification } from '@truespec/verification-engine';
 
 export interface McpOptions {
   /** Directories explicitly approved on the command line (in addition to the dashboard registry). */
   projects: string[];
-  /** Include projects approved in the dashboard registry (~/.kiroproof/state.json). Default true. */
+  /** Include projects approved in the dashboard registry (~/.truespec/state.json). Default true. */
   includeRegistry?: boolean;
 }
 
@@ -48,7 +48,7 @@ const projectArg = z
 
 function approvedList(opts: McpOptions): string[] {
   const list = opts.projects.map((p) => path.resolve(p));
-  const env = process.env.KIROPROOF_PROJECTS;
+  const env = process.env.TRUESPEC_PROJECTS;
   if (env) list.push(...env.split(path.delimiter).filter(Boolean).map((p) => path.resolve(p)));
   if (opts.includeRegistry !== false) list.push(...readState().projects.map((p) => p.path));
   return [...new Set(list)];
@@ -59,10 +59,10 @@ export function resolveProject(arg: string | undefined, opts: McpOptions): strin
   const approved = approvedList(opts);
   if (!arg) {
     if (approved.length === 1) return approved[0]!;
-    throw new KiroProofError(
+    throw new TrueSpecError(
       'INVALID_INPUT',
-      approved.length === 0 ? 'No projects are approved for KiroProof' : `Several projects are approved; pass "project" (one of: ${approved.map((a) => path.basename(a)).join(', ')})`,
-      approved.length === 0 ? 'Start the MCP server with "kiroproof mcp --project <dir>".' : undefined,
+      approved.length === 0 ? 'No projects are approved for TrueSpec' : `Several projects are approved; pass "project" (one of: ${approved.map((a) => path.basename(a)).join(', ')})`,
+      approved.length === 0 ? 'Start the MCP server with "truespec mcp --project <dir>".' : undefined,
     );
   }
   for (const a of approved) {
@@ -70,7 +70,7 @@ export function resolveProject(arg: string | undefined, opts: McpOptions): strin
   }
   const byPath = isApprovedPath(arg, approved);
   if (byPath) return byPath;
-  throw new KiroProofError('PROJECT_NOT_APPROVED', `Project "${arg.slice(0, 200)}" is not approved`, 'Only directories passed with --project or added in the KiroProof dashboard can be accessed.');
+  throw new TrueSpecError('PROJECT_NOT_APPROVED', `Project "${arg.slice(0, 200)}" is not approved`, 'Only directories passed with --project or added in the TrueSpec dashboard can be accessed.');
 }
 
 const json = (v: unknown) => JSON.stringify(v, null, 2);
@@ -80,7 +80,7 @@ function ok(summary: string, data: unknown, extra: ToolResult['content'] = []): 
 }
 
 function fail(err: unknown): ToolResult {
-  const e = toKiroProofError(err);
+  const e = toTrueSpecError(err);
   return { isError: true, content: [{ type: 'text', text: json({ error: e.toJSON() }) }] };
 }
 
@@ -104,17 +104,17 @@ function brief(report: RunReport) {
 function reportOrThrow(dir: string, runId?: string): RunReport {
   if (runId) return readReport(dir, assertRunId(runId));
   const r = latestReport(dir);
-  if (!r) throw new KiroProofError('RUN_NOT_FOUND', 'This project has no completed runs yet', 'Call run_verification first.');
+  if (!r) throw new TrueSpecError('RUN_NOT_FOUND', 'This project has no completed runs yet', 'Call run_verification first.');
   return r;
 }
 
-/** Builds the KiroProof MCP server. It exposes read tools plus `run_verification`; it never runs shell commands. */
+/** Builds the TrueSpec MCP server. It exposes read tools plus `run_verification`; it never runs shell commands. */
 export function createMcpServer(opts: McpOptions): McpServer {
   const server = new McpServer(
-    { name: 'kiroproof', version: KIROPROOF_VERSION },
+    { name: 'truespec', version: TRUESPEC_VERSION },
     {
       instructions:
-        'KiroProof verifies web apps against their requirements with real browser tests. Typical loop: run_verification → get_failure_evidence for each failing test → fix the code → record_repair_attempt → run_verification again. Never claim a fix works until a later run shows the test passing.',
+        'TrueSpec verifies web apps against their requirements with real browser tests. Typical loop: run_verification → get_failure_evidence for each failing test → fix the code → record_repair_attempt → run_verification again. Never claim a fix works until a later run shows the test passing.',
     },
   );
   let running = false;
@@ -151,7 +151,7 @@ export function createMcpServer(opts: McpOptions): McpServer {
 
   tool(
     'run_verification',
-    'Run KiroProof verification',
+    'Run TrueSpec verification',
     'Runs the project\'s verification suite in a real Chromium browser and records evidence. Returns run ID, counts, overall status and the report location. Takes seconds to minutes.',
     {
       project: projectArg,
@@ -160,14 +160,14 @@ export function createMcpServer(opts: McpOptions): McpServer {
     },
     async ({ project, testIds, label }) => {
       const dir = resolveProject(project, opts);
-      if (running) throw new KiroProofError('RUN_IN_PROGRESS', 'A verification run is already in progress in this MCP server', 'Wait for it to finish.');
+      if (running) throw new TrueSpecError('RUN_IN_PROGRESS', 'A verification run is already in progress in this MCP server', 'Wait for it to finish.');
       running = true;
       try {
         const report = await runVerification({ projectDir: dir, ...(testIds ? { testIds } : {}), ...(label ? { label } : {}), trigger: 'mcp' });
         const s = report.summary;
         return ok(
-          `KiroProof run ${report.runId}: ${report.status.toUpperCase()} — ${s.passed} passed, ${s.failed} failed, ${s.error} error, ${s.skipped} skipped, ${s.notRun} not run.`,
-          { ...brief(report), reportHtml: path.join(dir, '.kiroproof', 'runs', report.runId, 'report.html'), next: s.failed + s.error > 0 ? 'Call get_failure_evidence for each failing testId.' : undefined },
+          `TrueSpec run ${report.runId}: ${report.status.toUpperCase()} — ${s.passed} passed, ${s.failed} failed, ${s.error} error, ${s.skipped} skipped, ${s.notRun} not run.`,
+          { ...brief(report), reportHtml: path.join(dir, '.truespec', 'runs', report.runId, 'report.html'), next: s.failed + s.error > 0 ? 'Call get_failure_evidence for each failing testId.' : undefined },
         );
       } finally {
         running = false;
@@ -192,7 +192,7 @@ export function createMcpServer(opts: McpOptions): McpServer {
       const r = reportOrThrow(dir, runId);
       const t = findTest(r, testId);
       const req = r.requirements.find((q) => q.id === t.requirementId);
-      return ok(`${t.id} in ${r.runId}: ${t.status}`, { runId: r.runId, requirement: req, test: { ...t, evidence: t.evidence.map((e) => ({ ...e, absolutePath: path.join(dir, '.kiroproof', 'runs', r.runId, e.path) })) } });
+      return ok(`${t.id} in ${r.runId}: ${t.status}`, { runId: r.runId, requirement: req, test: { ...t, evidence: t.evidence.map((e) => ({ ...e, absolutePath: path.join(dir, '.truespec', 'runs', r.runId, e.path) })) } });
     },
   );
 
@@ -238,7 +238,7 @@ export function createMcpServer(opts: McpOptions): McpServer {
           consoleErrors: t.console.filter((c) => c.type !== 'warning'),
           failedRequests: t.network,
           screenshot: screenshotNote,
-          trace: trace ? `${path.join(dir, '.kiroproof', 'runs', r.runId, trace.path)} (open with: npx playwright show-trace <file>)` : null,
+          trace: trace ? `${path.join(dir, '.truespec', 'runs', r.runId, trace.path)} (open with: npx playwright show-trace <file>)` : null,
           scope: t.scope,
         },
         extra,
@@ -249,7 +249,7 @@ export function createMcpServer(opts: McpOptions): McpServer {
   tool('list_requirements', 'List requirements', 'All requirements (from the config and imported sources) with their tests, ambiguity warnings and status in the latest run.', { project: projectArg }, async ({ project }) => {
     const dir = resolveProject(project, opts);
     const p = loadProject(dir);
-    if (!p.valid) throw new KiroProofError('CONFIG_INVALID', 'kiroproof.config.json is invalid', undefined, p.issues);
+    if (!p.valid) throw new TrueSpecError('CONFIG_INVALID', 'truespec.config.json is invalid', undefined, p.issues);
     const latest = latestReport(dir);
     const status = new Map(latest?.requirements.map((r) => [r.id, r.status]) ?? []);
     const testStatus = new Map(latest?.tests.map((t) => [t.id, t.status]) ?? []);
@@ -292,7 +292,7 @@ export function createMcpServer(opts: McpOptions): McpServer {
       const ids = listRunIds(dir);
       const head = headRunId ?? ids[0];
       const base = baseRunId ?? ids[ids.indexOf(head ?? '') + 1];
-      if (!head || !base) throw new KiroProofError('RUN_NOT_FOUND', 'Need at least two runs to compare');
+      if (!head || !base) throw new TrueSpecError('RUN_NOT_FOUND', 'Need at least two runs to compare');
       const c = compareRuns(readReport(dir, assertRunId(base)), readReport(dir, assertRunId(head)));
       return ok(`${base} → ${head}: ${c.newlyPassing.length} newly passing, ${c.newlyFailing.length} newly failing`, c);
     },
@@ -301,7 +301,7 @@ export function createMcpServer(opts: McpOptions): McpServer {
   tool(
     'record_repair_attempt',
     'Record a repair attempt',
-    'Records that you changed code to fix a failing test (what you changed and which files). KiroProof does not mark it successful; its outcome is computed from the next run that executes the test.',
+    'Records that you changed code to fix a failing test (what you changed and which files). TrueSpec does not mark it successful; its outcome is computed from the next run that executes the test.',
     {
       project: projectArg,
       runId: z.string().max(40).describe('The run in which the test failed.'),
@@ -321,8 +321,8 @@ export function createMcpServer(opts: McpOptions): McpServer {
     const id = projectIdFor(dir);
     server.registerResource(
       `latest-report-${id}`,
-      `kiroproof://projects/${id}/latest-report`,
-      { title: `Latest KiroProof report — ${path.basename(dir)}`, description: 'Most recent completed run summary (JSON).', mimeType: 'application/json' },
+      `truespec://projects/${id}/latest-report`,
+      { title: `Latest TrueSpec report — ${path.basename(dir)}`, description: 'Most recent completed run summary (JSON).', mimeType: 'application/json' },
       async (uri) => {
         const r = latestReport(dir);
         return { contents: [{ uri: uri.href, mimeType: 'application/json', text: json(r ? brief(r) : { message: 'No runs yet' }) }] };
@@ -338,7 +338,7 @@ export async function startStdioServer(opts: McpOptions): Promise<void> {
   const server = createMcpServer(opts);
   const transport = new StdioServerTransport();
   await server.connect(transport);
-  process.stderr.write(`KiroProof MCP server ${KIROPROOF_VERSION} ready on stdio (${approvedList(opts).length} approved project(s))\n`);
+  process.stderr.write(`TrueSpec MCP server ${TRUESPEC_VERSION} ready on stdio (${approvedList(opts).length} approved project(s))\n`);
   const shutdown = () => {
     void server.close().finally(() => process.exit(0));
   };

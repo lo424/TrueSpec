@@ -4,8 +4,8 @@ import type { ChildProcess } from 'node:child_process';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { createMcpServer } from '@kiroproof/mcp-server';
-import { readMcpActivity } from '@kiroproof/core';
+import { createMcpServer } from '@truespec/mcp-server';
+import { readMcpActivity } from '@truespec/core';
 import { copyExample, freePort, startExample, tmpDir } from '../helpers.js';
 
 let port: number, dir: string, proc: ChildProcess, client: Client;
@@ -27,7 +27,7 @@ afterAll(async () => {
   proc.kill();
 });
 
-describe('KiroProof MCP server', () => {
+describe('TrueSpec MCP server', () => {
   it('lists the documented tools', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(['compare_runs', 'get_failure_evidence', 'get_latest_report', 'get_project_status', 'get_test_details', 'list_requirements', 'record_repair_attempt', 'run_verification']);
@@ -55,7 +55,7 @@ describe('KiroProof MCP server', () => {
     expect(rec.isError).toBeFalsy();
     expect(json(await call('get_project_status')).repairs[0].outcome).toBe('pending');
 
-    // The "agent" fixes the code (outside KiroProof), then re-verifies.
+    // The "agent" fixes the code (outside TrueSpec), then re-verifies.
     fs.copyFileSync(path.join(dir, 'demo', 'store.reference.js'), path.join(dir, 'public', 'js', 'store.js'));
     const r2 = json(await call('run_verification', { label: 'after fix' }));
     expect(r2.status).toBe('passed');
@@ -85,7 +85,7 @@ describe('KiroProof MCP server', () => {
   });
 
   it('never returns environment variables', async () => {
-    process.env.KIROPROOF_CANARY = 'canary-value-987';
+    process.env.TRUESPEC_CANARY = 'canary-value-987';
     const texts = (await Promise.all(['get_project_status', 'list_requirements', 'get_latest_report'].map((t) => call(t)))).map((r) => JSON.stringify(r));
     for (const t of texts) expect(t).not.toContain('canary-value-987');
   });

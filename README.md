@@ -1,16 +1,16 @@
 <div align="center">
 
-# KiroProof
+# TrueSpec
 
 ### Don't trust generated code. Verify it.
 
-**Kiro writes the spec. KiroProof proves it — one acceptance criterion at a time.**
+**Kiro writes the spec. TrueSpec proves it — one acceptance criterion at a time.**
 
 Local-first · Open source (MIT) · No account · No AI key required · Chromium via Playwright · MCP server for Kiro
 
 </div>
 
-![KiroProof verification view showing a failing persistence test with expected vs actual values and the execution sequence](docs/images/verification.png)
+![TrueSpec verification view showing a failing persistence test with expected vs actual values and the execution sequence](docs/images/verification.png)
 
 ---
 
@@ -26,7 +26,7 @@ AI coding agents produce features that *look* finished. A beautiful screenshot d
 
 ## The solution
 
-KiroProof connects **requirements → executable browser checks → recorded evidence**, and hands that evidence to Kiro over MCP so the agent can fix the failure and **prove the fix by re-running verification**.
+TrueSpec connects **requirements → executable browser checks → recorded evidence**, and hands that evidence to Kiro over MCP so the agent can fix the failure and **prove the fix by re-running verification**.
 
 ```
 Connect project → Define requirements → Verify → Inspect evidence → Fix (Kiro) → Verify again
@@ -36,9 +36,9 @@ Pass/fail always comes from executed checks, never from a model's opinion.
 
 ### Why not just Playwright (or Playwright MCP)?
 
-Playwright drives a browser. KiroProof uses it, and adds the parts an agent workflow is missing:
+Playwright drives a browser. TrueSpec uses it, and adds the parts an agent workflow is missing:
 
-| | Playwright / Playwright MCP | KiroProof |
+| | Playwright / Playwright MCP | TrueSpec |
 |---|---|---|
 | Knows **which requirement** a check proves | — | Every test links to a requirement and to specific **EARS acceptance criteria** from your Kiro spec |
 | Shows what is **not** proven | — | Criteria with no test are flagged "No test"; vague requirements ("fast", "user-friendly") are flagged as unverifiable |
@@ -48,42 +48,42 @@ Playwright drives a browser. KiroProof uses it, and adds the parts an agent work
 | Who writes the checks | Code | Declarative JSON steps, no JavaScript, safe to let an agent edit |
 
 ### Frankenstein, on purpose
-Built for **Kiroween 2026 · Frankenstein**. KiroProof stitches together parts that don't normally share a body: Kiro's EARS specs, a real Chromium, axe-core accessibility scanning, an MCP server, a CLI with CI output, and a live dashboard. Together they become one thing that can tell an agent "no, it isn't done yet" and show why.
+Built for **Kiroween 2026 · Frankenstein**. TrueSpec stitches together parts that don't normally share a body: Kiro's EARS specs, a real Chromium, axe-core accessibility scanning, an MCP server, a CLI with CI output, and a live dashboard. Together they become one thing that can tell an agent "no, it isn't done yet" and show why.
 
 ## Features
 
 | | |
 |---|---|
 | **Acceptance-criteria traceability** | Tests declare `"criteria": [2]`; each criterion shows *verified / failed / not run / no test*. A requirement can't look fully proven when half its criteria were never checked. [Details](docs/configuration.md#acceptance-criteria-traceability-criteria) |
-| **Requirement analysis** | Imports KiroProof Markdown, Kiro spec `requirements.md` (EARS) and JSON. Detects every `.kiro/specs/*/requirements.md` in a project automatically. Flags unmeasurable requirements ("fast", "user-friendly") instead of pretending they're testable. Rule-based test suggestions (no AI) are added as *skipped drafts* until you finish them. |
+| **Requirement analysis** | Imports TrueSpec Markdown, Kiro spec `requirements.md` (EARS) and JSON. Detects every `.kiro/specs/*/requirements.md` in a project automatically. Flags unmeasurable requirements ("fast", "user-friendly") instead of pretending they're testable. Rule-based test suggestions (no AI) are added as *skipped drafts* until you finish them. |
 | **Verification engine** | Real Chromium (Playwright). 22 declarative actions/assertions, accessible locators (`role`, `label`, `testId`), fresh isolated browser context per test, per-step timing, cancellation, transient-only retries reported per attempt. No JavaScript in configs. |
 | **Evidence** | Failure screenshots (password fields masked), Playwright traces, expected vs actual, page URL, browser console errors, failed network requests (no headers or bodies), axe-core accessibility results, reproduction steps and a plain-language **scope** statement saying what each check does *not* prove. |
 | **Reports** | Atomic `report.json` + `summary.json`, and a self-contained `report.html` with embedded screenshots you can send to a teammate. |
 | **Dashboard** | Overview, Requirements, Verification (live progress over SSE), Evidence, History (run comparison), Integrations, Settings. Every number comes from the API. |
-| **CLI & CI** | `kiroproof init · verify · report · requirements · history · compare · doctor · serve · mcp`. `--json`, `--junit` (JUnit XML) and `--markdown` (GitHub step summary / PR comment) output; CI-friendly exit codes. This repo's own CI checks that KiroProof catches the broken example app. |
+| **CLI & CI** | `truespec init · verify · report · requirements · history · compare · doctor · serve · mcp`. `--json`, `--junit` (JUnit XML) and `--markdown` (GitHub step summary / PR comment) output; CI-friendly exit codes. This repo's own CI checks that TrueSpec catches the broken example app. |
 | **MCP for Kiro** | 8 tools over stdio, including `get_failure_evidence` (returns the screenshot as an image) and `record_repair_attempt`. A repair is marked *verified* only when a later run passes the test. |
-| **Beyond the browser basics** | Visual regression baselines with diff images · Firefox & WebKit · HTTP API steps · performance budgets · mutation testing (`kiroproof mutate`) · self-healing locator *suggestions* · optional Claude-drafted tests (added as skipped drafts) · PDF reports · webhook notifications (Slack/Teams/Discord) · GitHub, GitLab & Bitbucket links · audit log and read-only viewer mode. |
-| **Security** | Loopback-only server with Host/Origin/JSON guards, approved-project allowlist, path-traversal and symlink protection, secret redaction, `KIROPROOF_*` env-only credentials. See [SECURITY.md](SECURITY.md). |
+| **Beyond the browser basics** | Visual regression baselines with diff images · Firefox & WebKit · HTTP API steps · performance budgets · mutation testing (`truespec mutate`) · self-healing locator *suggestions* · optional Claude-drafted tests (added as skipped drafts) · PDF reports · webhook notifications (Slack/Teams/Discord) · GitHub, GitLab & Bitbucket links · audit log and read-only viewer mode. |
+| **Security** | Loopback-only server with Host/Origin/JSON guards, approved-project allowlist, path-traversal and symlink protection, secret redaction, `TRUESPEC_*` env-only credentials. See [SECURITY.md](SECURITY.md). |
 
 ## Architecture
 
 ```
- requirements.md / JSON / kiroproof.config.json
+ requirements.md / JSON / truespec.config.json
                 │
-        @kiroproof/core ─────────── Zod schema, parsers, ambiguity, path safety, redaction, storage, comparison
+        @truespec/core ─────────── Zod schema, parsers, ambiguity, path safety, redaction, storage, comparison
                 │
- @kiroproof/verification-engine ─── Playwright runner, evidence capture, events, cancellation
+ @truespec/verification-engine ─── Playwright runner, evidence capture, events, cancellation
                 │
- @kiroproof/report-generator ────── self-contained report.html
+ @truespec/report-generator ────── self-contained report.html
                 │
    ┌────────────┼───────────────────────┐
- kiroproof   @kiroproof/server        @kiroproof/mcp-server
+ truespec   @truespec/server        @truespec/mcp-server
  (CLI)       Fastify 127.0.0.1 + SSE  stdio MCP tools for Kiro
                  ▲
            apps/dashboard (React 19 · Vite · Tailwind 4 · lucide)
 ```
 
-Everything is stored on disk under `<project>/.kiroproof/runs/<RUN-ID>/` — no database. Details: [docs/architecture.md](docs/architecture.md).
+Everything is stored on disk under `<project>/.truespec/runs/<RUN-ID>/` — no database. Details: [docs/architecture.md](docs/architecture.md).
 
 ## Screenshots
 
@@ -100,8 +100,8 @@ Everything is stored on disk under `<project>/.kiroproof/runs/<RUN-ID>/` — no 
 Prerequisites: **Node.js 20.19+** (22 LTS recommended), npm 10+, Git.
 
 ```bash
-git clone <this repository> kiroproof
-cd kiroproof
+git clone <this repository> truespec
+cd truespec
 npm install
 npm run setup          # downloads Chromium for Playwright, then builds everything
 ```
@@ -112,7 +112,7 @@ npm run setup          # downloads Chromium for Playwright, then builds everythi
 npm run demo           # starts the example app (:4400) and the dashboard (:4317); Ctrl+C stops both
 ```
 
-Open http://localhost:4317 → **Open example project** → **Run verification**. All 17 tests pass and every acceptance criterion is linked to a test. Open `REQ-010` to see how a once-vague requirement ("should feel fast and user-friendly") was rewritten with measurable targets: 1.5 s to a usable form, 500 ms to list a new assignment, and keyboard-only entry. If tests pass but a criterion has no test, KiroProof shows the requirement as **Partially verified**, never as Verified.
+Open http://localhost:4317 → **Open example project** → **Run verification**. All 17 tests pass and every acceptance criterion is linked to a test. Open `REQ-010` to see how a once-vague requirement ("should feel fast and user-friendly") was rewritten with measurable targets: 1.5 s to a usable form, 500 ms to list a new assignment, and keyboard-only entry. If tests pass but a criterion has no test, TrueSpec shows the requirement as **Partially verified**, never as Verified.
 
 Now break it on purpose and verify again (in a second terminal):
 
@@ -124,11 +124,11 @@ Run verification again: `TEST-003` (whitespace title) and `TEST-007` / `TEST-008
 
 ## Configuration
 
-A project needs a `kiroproof.config.json` (create one with `kiroproof init --yes`, or from the dashboard — it always shows what it will write first):
+A project needs a `truespec.config.json` (create one with `truespec init --yes`, or from the dashboard — it always shows what it will write first):
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/<owner>/kiroproof/main/schemas/kiroproof.config.schema.json",
+  "$schema": "https://raw.githubusercontent.com/<owner>/truespec/main/schemas/truespec.config.schema.json",
   "name": "Student Dashboard",
   "baseURL": "http://localhost:4400",
   "requirementSources": ["requirements.md"],
@@ -157,19 +157,19 @@ Full reference (all actions, locators, timeouts, evidence, retries, credentials)
 ## CLI
 
 ```bash
-kiroproof verify -p ./my-app                 # run everything
-kiroproof verify --test TEST-007 --headed    # one test, visible browser
-kiroproof report --latest                    # print the latest report
-kiroproof requirements                       # status + ambiguity warnings
-kiroproof compare                            # previous run → latest run
-kiroproof doctor                             # environment check
+truespec verify -p ./my-app                 # run everything
+truespec verify --test TEST-007 --headed    # one test, visible browser
+truespec report --latest                    # print the latest report
+truespec requirements                       # status + ambiguity warnings
+truespec compare                            # previous run → latest run
+truespec doctor                             # environment check
 ```
 
-Exit codes: `0` passed · `1` tests failed · `2` usage/config error · `3` run error (app unreachable, browser missing, cancelled). Inside this repo use `npm run kiroproof -- <command>`. More: [docs/cli.md](docs/cli.md).
+Exit codes: `0` passed · `1` tests failed · `2` usage/config error · `3` run error (app unreachable, browser missing, cancelled). Inside this repo use `npm run truespec -- <command>`. More: [docs/cli.md](docs/cli.md).
 
 ## Dashboard
 
-`npm start` (or `kiroproof serve`) serves the dashboard at **http://localhost:4317**, bound to 127.0.0.1 only. Keyboard: `Alt+1…8` switches pages; every control is reachable by Tab; status is always icon + text.
+`npm start` (or `truespec serve`) serves the dashboard at **http://localhost:4317**, bound to 127.0.0.1 only. Keyboard: `Alt+1…8` switches pages; every control is reachable by Tab; status is always icon + text.
 
 ## MCP setup (Kiro)
 
@@ -178,9 +178,9 @@ Add to `.kiro/settings/mcp.json` in your project (or `~/.kiro/settings/mcp.json`
 ```json
 {
   "mcpServers": {
-    "kiroproof": {
+    "truespec": {
       "command": "node",
-      "args": ["/abs/path/kiroproof/packages/cli/dist/index.js", "mcp", "--project", "/abs/path/to/your/app"],
+      "args": ["/abs/path/truespec/packages/cli/dist/index.js", "mcp", "--project", "/abs/path/to/your/app"],
       "disabled": false,
       "autoApprove": ["get_project_status", "list_requirements", "get_latest_report", "get_test_details", "get_failure_evidence", "compare_runs"]
     }
@@ -190,7 +190,7 @@ Add to `.kiro/settings/mcp.json` in your project (or `~/.kiro/settings/mcp.json`
 
 The dashboard's **Integrations** page generates this snippet with your real paths. Then ask Kiro:
 
-> Use KiroProof to verify this project. For each failing test get the failure evidence, fix the cause, record the repair, then run verification again and report the real result.
+> Use TrueSpec to verify this project. For each failing test get the failure evidence, fix the cause, record the repair, then run verification again and report the real result.
 
 Tools: `run_verification`, `get_latest_report`, `get_test_details`, `get_failure_evidence`, `list_requirements`, `get_project_status`, `compare_runs`, `record_repair_attempt`. Guide: [docs/mcp-integration.md](docs/mcp-integration.md).
 

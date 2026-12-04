@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { redact, redactUrl } from '@kiroproof/core';
+import { redact, redactUrl } from '@truespec/core';
 
 describe('redaction', () => {
   it.each([

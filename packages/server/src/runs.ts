@@ -1,5 +1,5 @@
-import { KiroProofError, type RunReport } from '@kiroproof/core';
-import { runVerification, type RunEvent } from '@kiroproof/verification-engine';
+import { TrueSpecError, type RunReport } from '@truespec/core';
+import { runVerification, type RunEvent } from '@truespec/verification-engine';
 
 export interface ActiveRun {
   projectId: string;
@@ -42,7 +42,7 @@ export class RunManager {
   /** Starts a run in the background; resolves with the run ID once it exists (or rejects on config errors). */
   start(projectId: string, projectDir: string, opts: { testIds?: string[]; label?: string; headless?: boolean }): Promise<{ runId: string; finished: Promise<RunReport | null> }> {
     if (this.get(projectId)) {
-      return Promise.reject(new KiroProofError('RUN_IN_PROGRESS', 'A verification run is already in progress for this project', 'Wait for it to finish or cancel it.'));
+      return Promise.reject(new TrueSpecError('RUN_IN_PROGRESS', 'A verification run is already in progress for this project', 'Wait for it to finish or cancel it.'));
     }
     const controller = new AbortController();
     return new Promise((resolve, reject) => {
@@ -70,7 +70,7 @@ export class RunManager {
         .then((r) => r)
         .catch((err) => {
           if (!entry) reject(err);
-          else console.error(`[kiroproof] run ${entry.runId} failed unexpectedly:`, err);
+          else console.error(`[truespec] run ${entry.runId} failed unexpectedly:`, err);
           if (!entry) return null;
           else this.emit(projectId, { type: 'log', runId: entry.runId, level: 'error', message: String((err as Error).message), at: new Date().toISOString() });
           return null;

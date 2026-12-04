@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ChildProcess } from 'node:child_process';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { listRuns, readReport, updateConfig } from '@kiroproof/core';
-import { runVerification, type RunEvent } from '@kiroproof/verification-engine';
+import { listRuns, readReport, updateConfig } from '@truespec/core';
+import { runVerification, type RunEvent } from '@truespec/verification-engine';
 import { copyExample, freePort, startExample } from '../helpers.js';
 
 let refPort: number, bugPort: number;
@@ -26,7 +26,7 @@ describe('verification engine against the example app', () => {
     expect(r.status).toBe('passed');
     expect(r.summary).toMatchObject({ total: 17, passed: 17, failed: 0, error: 0, skipped: 0, notRun: 0 });
     expect(r.coverage).toMatchObject({ requirementsTotal: 10, withTests: 10, verified: 10, untested: 0 });
-    const dir = path.join(refDir, '.kiroproof', 'runs', r.runId);
+    const dir = path.join(refDir, '.truespec', 'runs', r.runId);
     for (const f of ['report.json', 'summary.json', 'report.html', 'logs/run.log']) expect(fs.existsSync(path.join(dir, f))).toBe(true);
     expect(readReport(refDir, r.runId).status).toBe('passed');
     // Progress comes from real events, in order.
@@ -48,9 +48,9 @@ describe('verification engine against the example app', () => {
     expect(t7.failure!.expected).toContain('Genetics Worksheet');
     expect(t7.steps.find((s) => s.action === 'reload')!.status).toBe('passed');
     const shot = t7.evidence.find((e) => e.type === 'screenshot')!;
-    expect(fs.statSync(path.join(bugDir, '.kiroproof', 'runs', r.runId, shot.path)).size).toBeGreaterThan(1000);
+    expect(fs.statSync(path.join(bugDir, '.truespec', 'runs', r.runId, shot.path)).size).toBeGreaterThan(1000);
     expect(t7.evidence.some((e) => e.type === 'trace')).toBe(true);
-    expect(t7.reproduction.at(-1)).toBe('Re-run just this test: kiroproof verify --test TEST-007');
+    expect(t7.reproduction.at(-1)).toBe('Re-run just this test: truespec verify --test TEST-007');
     expect(t7.scope).toMatch(/does not prove server-side/);
     // Other tests still ran (failure isolation).
     expect(r.summary.passed).toBe(14);
@@ -94,13 +94,13 @@ describe('verification engine against the example app', () => {
   });
 
   it('reports skipped and destructive tests as skipped, and masks secret values', async () => {
-    process.env.KIROPROOF_TEST_SECRET = 'super-secret-value-123';
+    process.env.TRUESPEC_TEST_SECRET = 'super-secret-value-123';
     updateConfig(refDir, (raw) => {
       const reqs = raw.requirements as { id: string; tests: unknown[] }[];
       reqs[0]!.tests.push(
         { id: 'SKIP-1', name: 'skipped', skip: 'not ready', steps: [{ action: 'navigate', path: '/' }] },
         { id: 'DESTROY-1', name: 'destructive', destructive: true, steps: [{ action: 'navigate', path: '/' }] },
-        { id: 'SECRET-1', name: 'secret', steps: [{ action: 'navigate', path: '/' }, { action: 'fill', target: { label: 'Title', exact: true }, value: { env: 'KIROPROOF_TEST_SECRET' } }, { action: 'expectVisible', target: '#does-not-exist', timeout: 300 }] },
+        { id: 'SECRET-1', name: 'secret', steps: [{ action: 'navigate', path: '/' }, { action: 'fill', target: { label: 'Title', exact: true }, value: { env: 'TRUESPEC_TEST_SECRET' } }, { action: 'expectVisible', target: '#does-not-exist', timeout: 300 }] },
       );
     });
     const r = await runVerification({ projectDir: refDir, testIds: ['SKIP-1', 'DESTROY-1', 'SECRET-1'], trigger: 'test' });
@@ -109,7 +109,7 @@ describe('verification engine against the example app', () => {
     const secret = r.tests.find((t) => t.id === 'SECRET-1')!;
     expect(secret.status).toBe('failed');
     expect(secret.evidence.some((e) => e.type === 'trace')).toBe(false); // traces disabled when secrets are typed
-    const dir = path.join(refDir, '.kiroproof', 'runs', r.runId);
+    const dir = path.join(refDir, '.truespec', 'runs', r.runId);
     for (const f of ['report.json', 'report.html', 'logs/run.log']) expect(fs.readFileSync(path.join(dir, f), 'utf8')).not.toContain('super-secret-value-123');
   });
 
@@ -150,7 +150,7 @@ describe('verification engine against the example app', () => {
   });
 
   it('rejects request steps that leave the application origin', async () => {
-    const { stepSchema } = await import('@kiroproof/core');
+    const { stepSchema } = await import('@truespec/core');
     expect(stepSchema.safeParse({ action: 'request', path: 'https://evil.example/x' }).success).toBe(false);
     expect(stepSchema.safeParse({ action: 'request', path: '//evil.example/x' }).success).toBe(false);
     expect(stepSchema.safeParse({ action: 'expectPerformance' }).success).toBe(false);
@@ -169,8 +169,8 @@ describe('verification engine against the example app', () => {
     const run = (update = false) => runVerification({ projectDir: refDir, testIds: ['VIS-1'], trigger: 'test', ...(update ? { updateBaselines: true } : {}) }).then((r) => r.tests[0]!);
     const first = await run();
     expect(first.status).toBe('passed');
-    expect(first.visual![0]).toMatchObject({ status: 'created', baseline: '.kiroproof/baselines/chromium/VIS-1-form.png' });
-    expect(fs.existsSync(path.join(refDir, '.kiroproof', 'baselines', 'chromium', 'VIS-1-form.png'))).toBe(true);
+    expect(first.visual![0]).toMatchObject({ status: 'created', baseline: '.truespec/baselines/chromium/VIS-1-form.png' });
+    expect(fs.existsSync(path.join(refDir, '.truespec', 'baselines', 'chromium', 'VIS-1-form.png'))).toBe(true);
     expect((await run()).visual![0]!.status).toBe('matched');
     setSteps([{ action: 'navigate', path: '/' }, { action: 'fill', target: { label: 'Title', exact: true }, value: 'Visual change' }, shot]);
     const changed = await run();
@@ -192,6 +192,6 @@ describe('verification engine against the example app', () => {
     expect(r.tests[0]!.status).toBe('failed');
     expect(f.suggestedLocators![0]).toMatchObject({ locator: { role: 'button', name: 'Add assignment' }, found: 'button "Add assignment"' });
     // The config itself is untouched.
-    expect(fs.readFileSync(path.join(refDir, 'kiroproof.config.json'), 'utf8')).toContain('Add assigment');
+    expect(fs.readFileSync(path.join(refDir, 'truespec.config.json'), 'utf8')).toContain('Add assigment');
   });
 });

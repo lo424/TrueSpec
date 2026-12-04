@@ -1,15 +1,15 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { collectPageInventory, renderReportPdf } from '@kiroproof/verification-engine';
+import { collectPageInventory, renderReportPdf } from '@truespec/verification-engine';
 import { aiConfigured, aiDataNote, aiModel, aiProvider, draftTestsWithAi } from './ai.js';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { z } from 'zod';
 import {
   CONFIG_FILE,
-  KIROPROOF_VERSION,
-  KiroProofError,
+  TRUESPEC_VERSION,
+  TrueSpecError,
   addRequirementSource,
   addTestsToRequirement,
   applyInit,
@@ -33,7 +33,7 @@ import {
   approveProject,
   hasConfig,
   idSchema,
-  kiroproofHome,
+  truespecHome,
   listRunIds,
   listRuns,
   loadProject,
@@ -47,13 +47,13 @@ import {
   resolveInside,
   suggestTests,
   testSchema,
-  toKiroProofError,
+  toTrueSpecError,
   updateConfig,
   updatePreferences,
   upsertRequirement,
   type ProjectEntry,
   type RunReport,
-} from '@kiroproof/core';
+} from '@truespec/core';
 import { RunManager } from './runs.js';
 
 export { RunManager } from './runs.js';
@@ -88,7 +88,7 @@ function isLoopbackOrigin(origin: string): boolean {
 }
 
 function sendError(reply: FastifyReply, err: unknown) {
-  const e = toKiroProofError(err);
+  const e = toTrueSpecError(err);
   const status =
     {
       PROJECT_NOT_APPROVED: 404, PROJECT_NOT_FOUND: 404, RUN_NOT_FOUND: 404, TEST_NOT_FOUND: 404, REQUIREMENT_NOT_FOUND: 404, CONFIG_NOT_FOUND: 404,
@@ -100,7 +100,7 @@ function sendError(reply: FastifyReply, err: unknown) {
 
 function parse<T extends z.ZodType>(schema: T, data: unknown): z.infer<T> {
   const r = schema.safeParse(data ?? {});
-  if (!r.success) throw new KiroProofError('INVALID_INPUT', 'Invalid request', formatIssues(r.error).map((i) => `${i.path}: ${i.message}`).join('\n'));
+  if (!r.success) throw new TrueSpecError('INVALID_INPUT', 'Invalid request', formatIssues(r.error).map((i) => `${i.path}: ${i.message}`).join('\n'));
   return r.data;
 }
 
@@ -121,7 +121,7 @@ function configName(dir: string): string | undefined {
 }
 
 /**
- * Looks for a KiroProof entry in Kiro MCP config files: the project, up to three parent folders (Kiro may have the
+ * Looks for a TrueSpec entry in Kiro MCP config files: the project, up to three parent folders (Kiro may have the
  * parent workspace open), then the user-level ~/.kiro config. Reads files only; it cannot tell whether Kiro is running.
  */
 function kiroMcpConfigured(dir: string): { file: string; configured: boolean; disabled?: boolean; scope?: 'project' | 'parent workspace' | 'user' } {
@@ -137,7 +137,7 @@ function kiroMcpConfigured(dir: string): { file: string; configured: boolean; di
   for (const c of candidates) {
     try {
       const json = JSON.parse(fs.readFileSync(c.file, 'utf8')) as { mcpServers?: Record<string, { args?: string[]; command?: string; disabled?: boolean }> };
-      const entry = Object.entries(json.mcpServers ?? {}).find(([name, s]) => /kiroproof/i.test(name) || (s.args ?? []).some((a) => /kiroproof|packages[\\/]cli/i.test(a)));
+      const entry = Object.entries(json.mcpServers ?? {}).find(([name, s]) => /truespec/i.test(name) || (s.args ?? []).some((a) => /truespec|packages[\\/]cli/i.test(a)));
       if (entry) return { file: c.label, configured: true, disabled: entry[1].disabled === true, scope: c.scope };
     } catch {
       /* missing or unreadable — try the next location */
@@ -155,7 +155,7 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
   // --- Local-only guard: DNS-rebinding (Host), cross-site (Origin), and JSON-only mutations.
   app.addHook('onRequest', async (req, reply) => {
     if (!LOOPBACK_HOSTS.has(hostnameOf(req.headers.host))) {
-      return reply.code(403).send({ error: { code: 'PERMISSION_DENIED', message: 'KiroProof only accepts requests addressed to localhost' } });
+      return reply.code(403).send({ error: { code: 'PERMISSION_DENIED', message: 'TrueSpec only accepts requests addressed to localhost' } });
     }
     const origin = req.headers.origin;
     if (origin && !isLoopbackOrigin(origin)) {
@@ -172,7 +172,7 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
     }
   });
 
-  // Audit trail: every state-changing API request, with its outcome. Stored only in ~/.kiroproof/audit.jsonl.
+  // Audit trail: every state-changing API request, with its outcome. Stored only in ~/.truespec/audit.jsonl.
   app.addHook('onResponse', async (req, reply) => {
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) || !req.url.startsWith('/api/')) return;
     const route = (req.routeOptions?.url ?? req.url.split('?')[0] ?? '').slice(0, 200);
@@ -183,7 +183,7 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
   const project = (req: FastifyRequest) => {
     const { id } = req.params as { id: string };
     const p = getApprovedProject(String(id));
-    if (!fs.existsSync(p.path)) throw new KiroProofError('PROJECT_NOT_FOUND', `Project folder no longer exists: ${p.path}`, 'Remove it from KiroProof or restore the folder.');
+    if (!fs.existsSync(p.path)) throw new TrueSpecError('PROJECT_NOT_FOUND', `Project folder no longer exists: ${p.path}`, 'Remove it from TrueSpec or restore the folder.');
     return p;
   };
   const route = <T>(fn: (req: FastifyRequest, reply: FastifyReply) => Promise<T> | T) => async (req: FastifyRequest, reply: FastifyReply) => {
@@ -194,13 +194,13 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
     }
   };
 
-  app.get('/api/health', async () => ({ ok: true, version: KIROPROOF_VERSION }));
+  app.get('/api/health', async () => ({ ok: true, version: TRUESPEC_VERSION }));
 
   app.get('/api/state', route(() => {
     const state = readState();
     return {
-      version: KIROPROOF_VERSION,
-      home: kiroproofHome(),
+      version: TRUESPEC_VERSION,
+      home: truespecHome(),
       projects: state.projects.map((p) => ({ ...projectSummary(p), name: configName(p.path) ?? p.name })).sort((a, b) => b.lastOpenedAt.localeCompare(a.lastOpenedAt)),
       activeProjectId: state.activeProjectId,
       preferences: state.preferences,
@@ -216,7 +216,7 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
   app.post('/api/projects', route(async (req) => {
     const body = parse(z.object({ path: z.string().min(1).max(1000) }), req.body);
     const input = body.path.trim();
-    // A public GitHub link is cloned into ~/.kiroproof/repos and then opened like any local folder.
+    // A public GitHub link is cloned into ~/.truespec/repos and then opened like any local folder.
     const gh = parseGitHubUrl(input);
     if (gh) {
       const { dir, reused } = await cloneGitHubRepo(gh);
@@ -345,7 +345,7 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
     const reqId = String((req.params as { reqId: string }).reqId);
     const loaded = loadProject(p.path);
     const r = loaded.requirements.find((x) => x.id === reqId);
-    if (!r) throw new KiroProofError('REQUIREMENT_NOT_FOUND', `Requirement ${reqId} not found`);
+    if (!r) throw new TrueSpecError('REQUIREMENT_NOT_FOUND', `Requirement ${reqId} not found`);
     const taken = loaded.requirements.flatMap((x) => x.tests.map((t) => t.id));
     return { requirementId: reqId, ambiguities: r.ambiguities, suggestions: suggestTests(r, taken), note: 'Suggestions are rule-based templates with TODO placeholders. Accepted suggestions are added as skipped tests until you edit them.' };
   }));
@@ -356,26 +356,26 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
     const body = parse(z.object({ tests: z.array(z.unknown()).min(1).max(20), markSkipped: z.boolean().default(true) }), req.body);
     const tests = body.tests.map((t) => {
       const { suggested: _s, rationale: _r, ...rest } = (t ?? {}) as Record<string, unknown>;
-      const candidate = body.markSkipped ? { ...rest, skip: 'Suggested by KiroProof — replace TODO locators, then remove "skip"' } : rest;
+      const candidate = body.markSkipped ? { ...rest, skip: 'Suggested by TrueSpec — replace TODO locators, then remove "skip"' } : rest;
       return parse(testSchema, candidate);
     });
     const loaded = loadProject(p.path);
     const r = loaded.requirements.find((x) => x.id === reqId);
-    if (!r) throw new KiroProofError('REQUIREMENT_NOT_FOUND', `Requirement ${reqId} not found`);
+    if (!r) throw new TrueSpecError('REQUIREMENT_NOT_FOUND', `Requirement ${reqId} not found`);
     addTestsToRequirement(p.path, reqId, tests, { id: r.id, title: r.title, description: r.description, category: r.category, priority: r.priority, acceptanceCriteria: r.acceptanceCriteria, source: r.source });
     return { ok: true, added: tests.map((t) => t.id) };
   }));
 
-  // Optional AI drafting (needs ANTHROPIC_API_KEY). Drafts are validated by KiroProof and saved as skipped tests.
+  // Optional AI drafting (needs ANTHROPIC_API_KEY). Drafts are validated by TrueSpec and saved as skipped tests.
   app.get('/api/audit', route(() => ({ readOnly: !!opts.readOnly, entries: readAudit(200) })));
   app.get('/api/ai/status', route(() => ({ configured: aiConfigured(), provider: aiProvider(), model: aiConfigured() ? aiModel() : null, note: aiDataNote() })));
   app.post('/api/projects/:id/requirements/:reqId/ai-tests', route(async (req) => {
     const p = project(req);
     const reqId = String((req.params as { reqId: string }).reqId);
     const loaded = loadProject(p.path);
-    if (!loaded.config) throw new KiroProofError('CONFIG_INVALID', 'Fix kiroproof.config.json first.');
+    if (!loaded.config) throw new TrueSpecError('CONFIG_INVALID', 'Fix truespec.config.json first.');
     const r = loaded.requirements.find((x) => x.id === reqId);
-    if (!r) throw new KiroProofError('REQUIREMENT_NOT_FOUND', `Requirement ${reqId} not found`);
+    if (!r) throw new TrueSpecError('REQUIREMENT_NOT_FOUND', `Requirement ${reqId} not found`);
     const inventory = await collectPageInventory(loaded.config.baseURL).catch(() => []);
     const example = loaded.requirements.flatMap((x) => x.tests).find((t) => !t.skip) ?? null;
     const result = await draftTestsWithAi({ id: r.id, title: r.title, description: r.description, acceptanceCriteria: r.acceptanceCriteria }, inventory, example);
@@ -411,8 +411,8 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
     const p = project(req);
     const body = parse(z.object({ path: z.string().min(1).max(500) }), req.body);
     const file = resolveInside(p.path, body.path);
-    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new KiroProofError('PROJECT_NOT_FOUND', `File not found in project: ${body.path}`);
-    if (fs.statSync(file).size > 1_000_000) throw new KiroProofError('INVALID_INPUT', 'Requirements files larger than 1 MB are not supported');
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new TrueSpecError('PROJECT_NOT_FOUND', `File not found in project: ${body.path}`);
+    if (fs.statSync(file).size > 1_000_000) throw new TrueSpecError('INVALID_INPUT', 'Requirements files larger than 1 MB are not supported');
     return parseRequirementsSource(body.path.replace(/\\/g, '/'), fs.readFileSync(file, 'utf8'));
   }));
   app.post('/api/projects/:id/import', route((req) => {
@@ -440,21 +440,21 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
   app.post('/api/projects/:id/runs/:runId/cancel', route((req) => {
     const p = project(req);
     const runId = assertRunId(String((req.params as { runId: string }).runId));
-    if (!runs.cancel(p.id, runId)) throw new KiroProofError('RUN_NOT_FOUND', `Run ${runId} is not active`);
+    if (!runs.cancel(p.id, runId)) throw new TrueSpecError('RUN_NOT_FOUND', `Run ${runId} is not active`);
     return { cancelling: runId };
   }));
   app.get('/api/projects/:id/runs/:runId', route((req) => readReport(project(req).path, assertRunId(String((req.params as { runId: string }).runId)))));
   app.delete('/api/projects/:id/runs/:runId', route((req) => {
     const p = project(req);
     const runId = assertRunId(String((req.params as { runId: string }).runId));
-    if (runs.get(p.id)?.runId === runId) throw new KiroProofError('RUN_IN_PROGRESS', 'Cannot delete an active run');
+    if (runs.get(p.id)?.runId === runId) throw new TrueSpecError('RUN_IN_PROGRESS', 'Cannot delete an active run');
     deleteRun(p.path, runId);
     return { deleted: runId };
   }));
   app.post('/api/projects/:id/retention', route((req) => {
     const p = project(req);
     const body = parse(z.object({ keep: z.number().int().min(1).max(1000) }), req.body);
-    if (runs.get(p.id)) throw new KiroProofError('RUN_IN_PROGRESS', 'Wait for the active run to finish before cleaning up');
+    if (runs.get(p.id)) throw new TrueSpecError('RUN_IN_PROGRESS', 'Wait for the active run to finish before cleaning up');
     return { deleted: applyRetention(p.path, body.keep) };
   }));
   app.get('/api/projects/:id/runs/:runId/files/*', route(async (req, reply) => {
@@ -476,7 +476,7 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
     const pdf = path.join(path.dirname(html), 'report.pdf');
     if (!fs.existsSync(pdf)) await renderReportPdf(html, pdf);
     reply.header('content-type', 'application/pdf');
-    reply.header('content-disposition', `attachment; filename="kiroproof-${runId}.pdf"`);
+    reply.header('content-disposition', `attachment; filename="truespec-${runId}.pdf"`);
     return reply.send(fs.createReadStream(pdf));
   }));
   app.get('/api/projects/:id/compare', route((req) => {
@@ -524,7 +524,7 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
     const snippet = cli
       ? {
           mcpServers: {
-            kiroproof: {
+            truespec: {
               command: 'node',
               args: [cli, 'mcp', '--project', projectPath ?? '<absolute path to your project>'],
               disabled: false,
@@ -537,7 +537,7 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
       cliEntry: cli,
       cliBuilt: cli ? fs.existsSync(cli) : false,
       node: process.version,
-      launchCommand: cli ? `node "${cli}" mcp --project "${projectPath ?? '<project>'}"` : 'kiroproof mcp --project <project>',
+      launchCommand: cli ? `node "${cli}" mcp --project "${projectPath ?? '<project>'}"` : 'truespec mcp --project <project>',
       snippet,
       kiro,
       activity: readMcpActivity().slice(0, 20),

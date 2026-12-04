@@ -29,7 +29,7 @@ function PathForm({ onDone, autoFocus }: { onDone?: () => void; autoFocus?: bool
         if (ok) onDone?.();
       }}
     >
-      <Field label="Project folder or repository link" hint="A local folder (C:\code\my-app, ~/code/my-app) or a public GitHub, GitLab or Bitbucket link (https://github.com/owner/repo, optionally with a branch). Links are shallow-cloned into KiroProof's own folder; KiroProof only reads projects you approve here.">
+      <Field label="Project folder or repository link" hint="A local folder (C:\code\my-app, ~/code/my-app) or a public GitHub, GitLab or Bitbucket link (https://github.com/owner/repo, optionally with a branch). Links are shallow-cloned into TrueSpec's own folder; TrueSpec only reads projects you approve here.">
         {(id) => <input id={id} className={inputCls + ' font-mono text-[12.5px]'} value={path} onChange={(e) => setPath(e.target.value)} placeholder="/path/to/project  or  https://github.com/owner/repo" autoFocus={autoFocus} spellCheck={false} />}
       </Field>
       <div className="flex items-center gap-3">
@@ -57,17 +57,17 @@ export function Welcome() {
       <div className="w-full max-w-4xl kp-in">
         <div className="flex items-center gap-2 text-accent mb-6">
           <ShieldCheck className="size-6" aria-hidden />
-          <span className="font-semibold tracking-tight text-fg text-[15px]">KiroProof</span>
+          <span className="font-semibold tracking-tight text-fg text-[15px]">TrueSpec</span>
         </div>
         <h1 className="text-[32px] sm:text-[40px] font-semibold tracking-tight leading-[1.1]">
           Don’t trust generated code.<br />
           <span className="text-accent">Verify it.</span>
         </h1>
         <p className="text-muted text-[15px] mt-3 max-w-2xl">
-          KiroProof runs your requirements as real browser tests against your running app and keeps the evidence — screenshots, logs, expected vs actual — so you and Kiro know what actually works.
+          TrueSpec runs your requirements as real browser tests against your running app and keeps the evidence — screenshots, logs, expected vs actual — so you and Kiro know what actually works.
         </p>
 
-        <ol className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-8" aria-label="How KiroProof works">
+        <ol className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-8" aria-label="How TrueSpec works">
           {FLOW.map(({ Icon, title, text }, i) => (
             <li key={title} className="rounded-xl border border-line bg-card p-3">
               <div className="flex items-center gap-1.5 text-[12px] text-muted"><span className="font-mono">{i + 1}</span><Icon className="size-3.5 text-accent" aria-hidden /></div>
@@ -82,7 +82,7 @@ export function Welcome() {
             <h2 id="open-heading" className="font-semibold mb-3">Open your project</h2>
             <PathForm />
             <p className="text-[12px] text-muted mt-4">
-              Supported: a <code className="font-mono">kiroproof.config.json</code> in the project root, optionally importing Markdown requirements, Kiro spec <code className="font-mono">requirements.md</code> files, or JSON. No config yet? KiroProof will show what it would create and ask first.
+              Supported: a <code className="font-mono">truespec.config.json</code> in the project root, optionally importing Markdown requirements, Kiro spec <code className="font-mono">requirements.md</code> files, or JSON. No config yet? TrueSpec will show what it would create and ask first.
             </p>
           </section>
           <section className="rounded-xl border border-line bg-card p-5 flex flex-col" aria-labelledby="example-heading">

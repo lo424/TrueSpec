@@ -82,7 +82,7 @@ export function Traceability() {
     const blob = new Blob(['﻿' + toCsv(rows, report?.runId ?? null)], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `kiroproof-traceability-${report?.runId ?? 'no-run'}.csv`;
+    a.download = `truespec-traceability-${report?.runId ?? 'no-run'}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
@@ -172,7 +172,7 @@ export function Traceability() {
           </div>
         )}
       </Card>
-      <p className="text-[12px] text-muted flex items-start gap-1.5"><GitBranch className="size-3.5 mt-0.5 shrink-0" aria-hidden /><span>Links come from <Mono>kiroproof.config.json</Mono> (tests under a requirement, and their <Mono>"criteria": [n]</Mono>); results and evidence come only from the latest stored run. A criterion is proven only when a test that declares it passed.</span></p>
+      <p className="text-[12px] text-muted flex items-start gap-1.5"><GitBranch className="size-3.5 mt-0.5 shrink-0" aria-hidden /><span>Links come from <Mono>truespec.config.json</Mono> (tests under a requirement, and their <Mono>"criteria": [n]</Mono>); results and evidence come only from the latest stored run. A criterion is proven only when a test that declares it passed.</span></p>
     </div>
   );
 }

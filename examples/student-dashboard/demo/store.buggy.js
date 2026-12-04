@@ -1,4 +1,4 @@
-// ⚠ INTENTIONALLY BROKEN — KiroProof demonstration only.
+// ⚠ INTENTIONALLY BROKEN — TrueSpec demonstration only.
 // Installed by `npm run demo:break`; restore with `npm run demo:fix` (or let Kiro fix it).
 // It contains two realistic AI-generated-code bugs:
 //   1. save and load use different localStorage keys, so data vanishes on refresh;

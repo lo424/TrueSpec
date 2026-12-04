@@ -8,7 +8,7 @@
 ```bash
 npm install
 npm run setup                    # = npx playwright install chromium && npm run build
-npm run kiroproof -- doctor      # checks Node, Chromium, state dir, dashboard build
+npm run truespec -- doctor      # checks Node, Chromium, state dir, dashboard build
 ```
 
 ## Try it on the example
@@ -25,8 +25,8 @@ npm run demo           # example app on :4400 + dashboard on :4317, Ctrl+C stops
 
 ## Use it on your own project
 1. Start your app (e.g. `npm run dev` → `http://localhost:3000`).
-2. In the dashboard, paste your project folder path → **Open project** → **Create these files** (or `kiroproof init -p ./my-app --base-url http://localhost:3000 --yes`).
+2. In the dashboard, paste your project folder path → **Open project** → **Create these files** (or `truespec init -p ./my-app --base-url http://localhost:3000 --yes`).
 3. Add requirements and tests ([configuration.md](configuration.md)). Prefer `role`/`label`/`testId` locators.
-4. Run verification from the dashboard, the CLI (`kiroproof verify -p ./my-app`) or Kiro.
+4. Run verification from the dashboard, the CLI (`truespec verify -p ./my-app`) or Kiro.
 
-Run evidence is written to `<project>/.kiroproof/runs/` and ignored by git through `.kiroproof/.gitignore`.
+Run evidence is written to `<project>/.truespec/runs/` and ignored by git through `.truespec/.gitignore`.

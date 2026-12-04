@@ -37,7 +37,7 @@ export function Overview() {
       />
 
       {!detail.valid && (
-        <ErrorNote error={{ message: 'kiroproof.config.json is invalid — verification is disabled until it is fixed.', hint: detail.issues.map((i) => `${i.path}: ${i.message}`).join('\n') }} />
+        <ErrorNote error={{ message: 'truespec.config.json is invalid — verification is disabled until it is fixed.', hint: detail.issues.map((i) => `${i.path}: ${i.message}`).join('\n') }} />
       )}
 
       {isRunning && live && (

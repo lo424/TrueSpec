@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "kiroproof": {
+    "truespec": {
       "command": "node",
       "args": [
         "packages/cli/dist/index.js",

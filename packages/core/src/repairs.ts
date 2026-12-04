@@ -1,12 +1,12 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { KiroProofError } from './errors.js';
+import { TrueSpecError } from './errors.js';
 import { readJsonSafe, writeJsonAtomic } from './fsutil.js';
 import { DATA_DIR } from './project.js';
 import { listRunIds, readReport } from './runs.js';
 
 /**
- * A repair attempt is *reported by the agent* (e.g. Kiro via MCP). KiroProof never edits code;
+ * A repair attempt is *reported by the agent* (e.g. Kiro via MCP). TrueSpec never edits code;
  * the outcome is computed only from later runs that actually executed the test.
  */
 export interface RepairAttempt {
@@ -39,9 +39,9 @@ export function readRepairs(projectDir: string): RepairAttempt[] {
 export function recordRepair(projectDir: string, input: Omit<RepairAttempt, 'id' | 'recordedAt'>): RepairAttempt {
   const report = readReport(projectDir, input.failedRunId);
   const test = report.tests.find((t) => t.id === input.testId);
-  if (!test) throw new KiroProofError('TEST_NOT_FOUND', `Test ${input.testId} is not in run ${input.failedRunId}`);
+  if (!test) throw new TrueSpecError('TEST_NOT_FOUND', `Test ${input.testId} is not in run ${input.failedRunId}`);
   if (test.status !== 'failed' && test.status !== 'error') {
-    throw new KiroProofError('INVALID_INPUT', `Test ${input.testId} did not fail in ${input.failedRunId} (status: ${test.status})`, 'Repairs can only be recorded against a failing test.');
+    throw new TrueSpecError('INVALID_INPUT', `Test ${input.testId} did not fail in ${input.failedRunId} (status: ${test.status})`, 'Repairs can only be recorded against a failing test.');
   }
   const entry: RepairAttempt = {
     ...input,

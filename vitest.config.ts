@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 
-// Isolate KiroProof's per-user state (~/.kiroproof) so tests never touch the developer's real registry.
-const home = fs.mkdtempSync(path.join(os.tmpdir(), 'kiroproof-test-home-'));
+// Isolate TrueSpec's per-user state (~/.truespec) so tests never touch the developer's real registry.
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'truespec-test-home-'));
 
 export default defineConfig({
   test: {
@@ -12,6 +12,6 @@ export default defineConfig({
     testTimeout: 120_000,
     hookTimeout: 60_000,
     fileParallelism: false,
-    env: { KIROPROOF_HOME: home },
+    env: { TRUESPEC_HOME: home },
   },
 });

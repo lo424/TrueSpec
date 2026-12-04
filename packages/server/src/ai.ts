@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
-import { KiroProofError, STEP_ACTIONS, stepSchema, type Step } from '@kiroproof/core';
+import { TrueSpecError, STEP_ACTIONS, stepSchema, type Step } from '@truespec/core';
 
 export const AI_MODEL = 'claude-opus-5-5';
 export const GEMINI_DEFAULT_MODEL = 'gemini-4-hydrogen';
@@ -9,19 +9,19 @@ export const GEMINI_DEFAULT_MODEL = 'gemini-4-hydrogen';
 export type AiProvider = 'anthropic' | 'gemini';
 
 /**
- * Which provider drafts tests: KIROPROOF_AI_PROVIDER if set, otherwise whichever key is present (Anthropic first).
+ * Which provider drafts tests: TRUESPEC_AI_PROVIDER if set, otherwise whichever key is present (Anthropic first).
  * Returns null when no key is configured — the feature is then off.
  */
 export function aiProvider(): AiProvider | null {
   const hasAnthropic = !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
   const hasGemini = !!process.env.GEMINI_API_KEY;
-  const want = process.env.KIROPROOF_AI_PROVIDER;
+  const want = process.env.TRUESPEC_AI_PROVIDER;
   if (want === 'gemini') return hasGemini ? 'gemini' : null;
   if (want === 'anthropic') return hasAnthropic ? 'anthropic' : null;
   return hasAnthropic ? 'anthropic' : hasGemini ? 'gemini' : null;
 }
 export const aiConfigured = (): boolean => aiProvider() !== null;
-export const aiModel = (): string => (aiProvider() === 'gemini' ? process.env.KIROPROOF_GEMINI_MODEL || GEMINI_DEFAULT_MODEL : AI_MODEL);
+export const aiModel = (): string => (aiProvider() === 'gemini' ? process.env.TRUESPEC_GEMINI_MODEL || GEMINI_DEFAULT_MODEL : AI_MODEL);
 /** Shown next to the button so people know where their requirement text goes. */
 export function aiDataNote(): string {
   return aiProvider() === 'gemini'
@@ -35,7 +35,7 @@ const Draft = z.object({
       name: z.string(),
       criteria: z.array(z.number().int()),
       expected: z.string(),
-      /** JSON array of KiroProof steps; validated by KiroProof's own schema after generation. */
+      /** JSON array of TrueSpec steps; validated by TrueSpec's own schema after generation. */
       stepsJson: z.string(),
     }),
   ),
@@ -47,7 +47,7 @@ export interface AiResult { model: string; drafts: AiDraft[]; rejected: { name: 
 
 function prompt(req: AiRequirement, inventory: unknown[], example: unknown): string {
   return [
-    'You write end-to-end browser tests for KiroProof, a tool that verifies a web app against its requirements.',
+    'You write end-to-end browser tests for TrueSpec, a tool that verifies a web app against its requirements.',
     'Write 1-3 tests that each check one acceptance criterion of the requirement below, using ONLY elements listed in the page inventory.',
     `Allowed step actions: ${STEP_ACTIONS.join(', ')}.`,
     'Locators ("target") are one of: {"role":"button","name":"..."}, {"label":"...","exact":true}, {"testId":"..."}, {"text":"..."}, or a CSS selector string.',
@@ -66,7 +66,7 @@ function prompt(req: AiRequirement, inventory: unknown[], example: unknown): str
 }
 
 /**
- * Asks Claude to draft tests. KiroProof then validates every step with its own schema; invalid tests are rejected
+ * Asks Claude to draft tests. TrueSpec then validates every step with its own schema; invalid tests are rejected
  * with the reason. Callers must add the result as skipped drafts — a model never decides pass/fail.
  */
 type RawDraft = z.infer<typeof Draft>;
@@ -81,13 +81,13 @@ async function callClaude(text: string, client: Anthropic): Promise<{ model: str
       output_config: { format: zodOutputFormat(Draft) },
     });
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw new KiroProofError('INVALID_INPUT', 'The Anthropic API key was rejected.', 'Check ANTHROPIC_API_KEY.');
-    if (e instanceof Anthropic.RateLimitError) throw new KiroProofError('INVALID_INPUT', 'Anthropic API rate limit reached — try again shortly.');
-    if (e instanceof Anthropic.APIError) throw new KiroProofError('INVALID_INPUT', `Anthropic API error ${e.status ?? ''}: ${e.message}`.trim());
-    throw new KiroProofError('INVALID_INPUT', `Could not reach the Anthropic API: ${(e as Error).message}`);
+    if (e instanceof Anthropic.AuthenticationError) throw new TrueSpecError('INVALID_INPUT', 'The Anthropic API key was rejected.', 'Check ANTHROPIC_API_KEY.');
+    if (e instanceof Anthropic.RateLimitError) throw new TrueSpecError('INVALID_INPUT', 'Anthropic API rate limit reached — try again shortly.');
+    if (e instanceof Anthropic.APIError) throw new TrueSpecError('INVALID_INPUT', `Anthropic API error ${e.status ?? ''}: ${e.message}`.trim());
+    throw new TrueSpecError('INVALID_INPUT', `Could not reach the Anthropic API: ${(e as Error).message}`);
   }
-  if (response.stop_reason === 'refusal') throw new KiroProofError('INVALID_INPUT', 'Claude declined to draft tests for this requirement.');
-  if (!response.parsed_output) throw new KiroProofError('INVALID_INPUT', 'Claude returned no usable draft.');
+  if (response.stop_reason === 'refusal') throw new TrueSpecError('INVALID_INPUT', 'Claude declined to draft tests for this requirement.');
+  if (!response.parsed_output) throw new TrueSpecError('INVALID_INPUT', 'Claude returned no usable draft.');
   return { model: response.model, parsed: response.parsed_output };
 }
 
@@ -103,7 +103,7 @@ const GEMINI_SCHEMA = {
           name: { type: 'string' },
           criteria: { type: 'array', items: { type: 'integer' } },
           expected: { type: 'string' },
-          stepsJson: { type: 'string', description: 'JSON array of KiroProof steps, as a string' },
+          stepsJson: { type: 'string', description: 'JSON array of TrueSpec steps, as a string' },
         },
         required: ['name', 'criteria', 'expected', 'stepsJson'],
       },
@@ -115,8 +115,8 @@ const GEMINI_SCHEMA = {
 type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
 
 async function callGemini(text: string, fetchImpl: FetchLike = fetch as unknown as FetchLike): Promise<{ model: string; parsed: RawDraft }> {
-  const model = process.env.KIROPROOF_GEMINI_MODEL || GEMINI_DEFAULT_MODEL;
-  if (!/^[a-z0-9.-]{1,80}$/i.test(model)) throw new KiroProofError('INVALID_INPUT', 'KIROPROOF_GEMINI_MODEL is not a valid model name.');
+  const model = process.env.TRUESPEC_GEMINI_MODEL || GEMINI_DEFAULT_MODEL;
+  if (!/^[a-z0-9.-]{1,80}$/i.test(model)) throw new TrueSpecError('INVALID_INPUT', 'TRUESPEC_GEMINI_MODEL is not a valid model name.');
   // The key travels as the documented query parameter and is never logged or returned.
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY ?? '')}`;
   let res;
@@ -128,7 +128,7 @@ async function callGemini(text: string, fetchImpl: FetchLike = fetch as unknown 
       signal: AbortSignal.timeout(120_000),
     });
   } catch (e) {
-    throw new KiroProofError('INVALID_INPUT', `Could not reach the Gemini API: ${(e as Error).message}`);
+    throw new TrueSpecError('INVALID_INPUT', `Could not reach the Gemini API: ${(e as Error).message}`);
   }
   const body = (await res.json().catch(() => ({}))) as {
     error?: { message?: string; status?: string };
@@ -137,31 +137,31 @@ async function callGemini(text: string, fetchImpl: FetchLike = fetch as unknown 
   };
   if (!res.ok) {
     const why = body.error?.status === 'RESOURCE_EXHAUSTED' ? 'free-tier rate limit reached — try again shortly' : res.status === 400 || res.status === 403 ? 'the key or model was rejected' : `HTTP ${res.status}`;
-    throw new KiroProofError('INVALID_INPUT', `Gemini API error: ${why}.`, body.error?.message ? String(body.error.message).replace(/key=[^&\s]+/g, 'key=…').slice(0, 300) : undefined);
+    throw new TrueSpecError('INVALID_INPUT', `Gemini API error: ${why}.`, body.error?.message ? String(body.error.message).replace(/key=[^&\s]+/g, 'key=…').slice(0, 300) : undefined);
   }
-  if (body.promptFeedback?.blockReason) throw new KiroProofError('INVALID_INPUT', `Gemini blocked the request (${body.promptFeedback.blockReason}).`);
+  if (body.promptFeedback?.blockReason) throw new TrueSpecError('INVALID_INPUT', `Gemini blocked the request (${body.promptFeedback.blockReason}).`);
   const cand = body.candidates?.[0];
-  if (!cand) throw new KiroProofError('INVALID_INPUT', 'Gemini returned no answer.');
-  if (cand.finishReason && cand.finishReason !== 'STOP') throw new KiroProofError('INVALID_INPUT', `Gemini stopped early (${cand.finishReason}); no draft was saved.`);
+  if (!cand) throw new TrueSpecError('INVALID_INPUT', 'Gemini returned no answer.');
+  if (cand.finishReason && cand.finishReason !== 'STOP') throw new TrueSpecError('INVALID_INPUT', `Gemini stopped early (${cand.finishReason}); no draft was saved.`);
   const out = (cand.content?.parts ?? []).map((p) => p.text ?? '').join('');
   let json: unknown;
   try {
     json = JSON.parse(out);
   } catch {
-    throw new KiroProofError('INVALID_INPUT', 'Gemini did not return valid JSON.');
+    throw new TrueSpecError('INVALID_INPUT', 'Gemini did not return valid JSON.');
   }
   const parsed = Draft.safeParse(json);
-  if (!parsed.success) throw new KiroProofError('INVALID_INPUT', 'Gemini returned JSON in an unexpected shape.');
+  if (!parsed.success) throw new TrueSpecError('INVALID_INPUT', 'Gemini returned JSON in an unexpected shape.');
   return { model, parsed: parsed.data };
 }
 
 /**
- * Asks the configured provider to draft tests. KiroProof then validates every step with its own schema; invalid
+ * Asks the configured provider to draft tests. TrueSpec then validates every step with its own schema; invalid
  * tests are rejected with the reason. Callers must add the result as skipped drafts — a model never decides pass/fail.
  */
 export async function draftTestsWithAi(req: AiRequirement, inventory: unknown[], example: unknown, deps: { anthropic?: Anthropic; fetch?: FetchLike } = {}): Promise<AiResult> {
   const provider = aiProvider();
-  if (!provider) throw new KiroProofError('INVALID_INPUT', 'AI test drafting is off: no API key is set.', 'Set GEMINI_API_KEY (free key from Google AI Studio) or ANTHROPIC_API_KEY before starting "kiroproof serve". Everything else works without it.');
+  if (!provider) throw new TrueSpecError('INVALID_INPUT', 'AI test drafting is off: no API key is set.', 'Set GEMINI_API_KEY (free key from Google AI Studio) or ANTHROPIC_API_KEY before starting "truespec serve". Everything else works without it.');
   const text = prompt(req, inventory, example);
   const { model, parsed } = provider === 'gemini' ? await callGemini(text, deps.fetch) : await callClaude(text, deps.anthropic ?? new Anthropic());
   const drafts: AiDraft[] = [];

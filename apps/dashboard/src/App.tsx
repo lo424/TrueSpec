@@ -37,7 +37,7 @@ function Logo() {
   return (
     <div className="flex items-center gap-2">
       <span className="grid place-items-center size-7 rounded-lg bg-accent/15 text-accent"><ShieldCheck className="size-4" aria-hidden /></span>
-      <span className="font-semibold tracking-tight">KiroProof</span>
+      <span className="font-semibold tracking-tight">TrueSpec</span>
       <span className="ml-1 text-[10px] uppercase tracking-wider text-accent/80 border border-accent/30 rounded px-1">lab</span>
     </div>
   );
@@ -164,7 +164,7 @@ export function App() {
       </div>
     );
   }
-  if (!state) return <Spinner label="Starting KiroProof" />;
+  if (!state) return <Spinner label="Starting TrueSpec" />;
   if (!projectId) return <Welcome />;
 
   let content;

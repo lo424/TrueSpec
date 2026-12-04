@@ -15,11 +15,11 @@ beforeAll(async () => {
 });
 afterAll(() => proc.kill());
 
-describe('kiroproof CLI', () => {
+describe('truespec CLI', () => {
   it('prints help and exits 0', () => {
     const r = run(['--help']);
     expect(r.status).toBe(0);
-    expect(r.stdout).toContain('kiroproof <command>');
+    expect(r.stdout).toContain('truespec <command>');
   });
 
   it('exits 2 for unknown commands and bad flags', () => {
@@ -30,7 +30,7 @@ describe('kiroproof CLI', () => {
   it('verify exits 1 with readable failure output when tests fail', () => {
     const r = run(['verify', '-p', dir]);
     expect(r.status).toBe(1);
-    expect(r.stdout).toContain('KIROPROOF VERIFICATION');
+    expect(r.stdout).toContain('TRUESPEC VERIFICATION');
     expect(r.stdout).toContain('Overall result: ✕ FAILED');
     expect(r.stdout).toMatch(/REQ-006 — Persistence/);
     expect(r.stdout).toContain('report.html');
@@ -80,9 +80,9 @@ describe('kiroproof CLI', () => {
     const dry = run(['init', '-p', empty]);
     expect(dry.status).toBe(0);
     expect(dry.stdout).toContain('Nothing was written');
-    expect(fs.existsSync(path.join(empty, 'kiroproof.config.json'))).toBe(false);
+    expect(fs.existsSync(path.join(empty, 'truespec.config.json'))).toBe(false);
     expect(run(['init', '-p', empty, '--yes']).status).toBe(0);
-    expect(fs.existsSync(path.join(empty, 'kiroproof.config.json'))).toBe(true);
+    expect(fs.existsSync(path.join(empty, 'truespec.config.json'))).toBe(true);
     const again = run(['init', '-p', empty, '--yes']);
     expect(again.status).toBe(2);
     expect(again.stderr).toContain('CONFIG_EXISTS');
@@ -93,8 +93,8 @@ describe('kiroproof CLI', () => {
     const r = run(['verify', '-p', empty]);
     expect(r.status).toBe(2);
     expect(r.stderr).toContain('CONFIG_NOT_FOUND');
-    expect(r.stderr).toContain('kiroproof init');
-    fs.writeFileSync(path.join(empty, 'kiroproof.config.json'), JSON.stringify({ name: 'x', baseURL: 'nope' }));
+    expect(r.stderr).toContain('truespec init');
+    fs.writeFileSync(path.join(empty, 'truespec.config.json'), JSON.stringify({ name: 'x', baseURL: 'nope' }));
     expect(run(['verify', '-p', empty]).status).toBe(2);
   });
 

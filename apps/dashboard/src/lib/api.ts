@@ -16,15 +16,15 @@ import type {
   SuggestedTest,
   TestDefinition,
   TestStatus,
-} from '@kiroproof/core';
+} from '@truespec/core';
 
 export type {
   Ambiguity, ConfigIssue, ImportResult, InitPlan, McpActivity, Preferences, ProjectEntry, RepairWithOutcome, RequirementCategory,
   RequirementRunStatus, Priority, RunComparison, RunReport, RunSummaryRecord, SuggestedTest, TestDefinition, TestStatus,
 };
-import type { RunEvent } from '@kiroproof/verification-engine';
+import type { RunEvent } from '@truespec/verification-engine';
 export type { RunEvent };
-export type { TestResult, Evidence, StepResult } from '@kiroproof/core';
+export type { TestResult, Evidence, StepResult } from '@truespec/core';
 
 export interface ProjectSummary extends ProjectEntry {
   exists: boolean;
@@ -117,7 +117,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
       ...(method === 'GET' ? {} : { body: JSON.stringify(body ?? {}) }),
     });
   } catch {
-    throw new ApiError('Cannot reach the KiroProof server', 'NETWORK', 'Is "kiroproof serve" still running?');
+    throw new ApiError('Cannot reach the TrueSpec server', 'NETWORK', 'Is "truespec serve" still running?');
   }
   const text = await res.text();
   let data: unknown = null;

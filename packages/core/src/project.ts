@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { KiroProofError } from './errors.js';
+import { TrueSpecError } from './errors.js';
 import { sha256, writeFileAtomic } from './fsutil.js';
 import { resolveInside } from './paths.js';
 import { findAmbiguities, parseRequirementsSource, type Ambiguity } from './requirements.js';
@@ -9,15 +9,15 @@ import {
   formatIssues,
   requirementSchema,
   type ConfigIssue,
-  type KiroProofConfig,
+  type TrueSpecConfig,
   type Priority,
   type RequirementCategory,
   type RequirementDefinition,
   type TestDefinition,
 } from './schema.js';
 
-export const CONFIG_FILE = 'kiroproof.config.json';
-export const DATA_DIR = '.kiroproof';
+export const CONFIG_FILE = 'truespec.config.json';
+export const DATA_DIR = '.truespec';
 
 export interface ProjectRequirement {
   id: string;
@@ -38,7 +38,7 @@ export interface LoadedProject {
   name: string;
   valid: boolean;
   issues: ConfigIssue[];
-  config: KiroProofConfig | null;
+  config: TrueSpecConfig | null;
   configHash: string;
   requirements: ProjectRequirement[];
   importWarnings: string[];
@@ -52,11 +52,11 @@ export function hasConfig(dir: string): boolean {
 export function loadProject(dir: string): LoadedProject {
   const abs = path.resolve(dir);
   if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) {
-    throw new KiroProofError('PROJECT_NOT_FOUND', `Project directory not found: ${abs}`, 'Check the path or select a different folder.');
+    throw new TrueSpecError('PROJECT_NOT_FOUND', `Project directory not found: ${abs}`, 'Check the path or select a different folder.');
   }
   const configPath = path.join(abs, CONFIG_FILE);
   if (!fs.existsSync(configPath)) {
-    throw new KiroProofError('CONFIG_NOT_FOUND', `No ${CONFIG_FILE} in ${abs}`, 'Run "kiroproof init" or use "Create starter config" in the dashboard.');
+    throw new TrueSpecError('CONFIG_NOT_FOUND', `No ${CONFIG_FILE} in ${abs}`, 'Run "truespec init" or use "Create starter config" in the dashboard.');
   }
   const raw = fs.readFileSync(configPath, 'utf8');
   const configHash = sha256(raw).slice(0, 16);
@@ -81,20 +81,20 @@ function invalid(dir: string, configPath: string, configHash: string, issues: Co
 }
 
 /** Loads a project and throws if the configuration is invalid (used before running). */
-export function loadValidProject(dir: string): LoadedProject & { config: KiroProofConfig } {
+export function loadValidProject(dir: string): LoadedProject & { config: TrueSpecConfig } {
   const p = loadProject(dir);
   if (!p.valid || !p.config) {
-    throw new KiroProofError(
+    throw new TrueSpecError(
       'CONFIG_INVALID',
       `${CONFIG_FILE} is invalid (${p.issues.length} issue${p.issues.length === 1 ? '' : 's'})`,
       p.issues.slice(0, 5).map((i) => `${i.path}: ${i.message}`).join('\n'),
       p.issues,
     );
   }
-  return p as LoadedProject & { config: KiroProofConfig };
+  return p as LoadedProject & { config: TrueSpecConfig };
 }
 
-function mergeRequirements(dir: string, config: KiroProofConfig): { requirements: ProjectRequirement[]; warnings: string[] } {
+function mergeRequirements(dir: string, config: TrueSpecConfig): { requirements: ProjectRequirement[]; warnings: string[] } {
   const warnings: string[] = [];
   const byId = new Map<string, ProjectRequirement>();
   for (const r of config.requirements) {
@@ -157,21 +157,21 @@ function mergeRequirements(dir: string, config: KiroProofConfig): { requirements
 
 function readRawConfig(dir: string): Record<string, unknown> {
   const file = path.join(dir, CONFIG_FILE);
-  if (!fs.existsSync(file)) throw new KiroProofError('CONFIG_NOT_FOUND', `No ${CONFIG_FILE} in ${dir}`);
+  if (!fs.existsSync(file)) throw new TrueSpecError('CONFIG_NOT_FOUND', `No ${CONFIG_FILE} in ${dir}`);
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
   } catch (e) {
-    throw new KiroProofError('CONFIG_INVALID', `Cannot edit ${CONFIG_FILE}: ${(e as Error).message}`, 'Fix the JSON syntax first.');
+    throw new TrueSpecError('CONFIG_INVALID', `Cannot edit ${CONFIG_FILE}: ${(e as Error).message}`, 'Fix the JSON syntax first.');
   }
 }
 
 /** Applies `mutate` to the raw config JSON, validates the result and writes it atomically. */
-export function updateConfig(dir: string, mutate: (raw: Record<string, unknown>) => void): KiroProofConfig {
+export function updateConfig(dir: string, mutate: (raw: Record<string, unknown>) => void): TrueSpecConfig {
   const raw = readRawConfig(dir);
   mutate(raw);
   const parsed = configSchema.safeParse(raw);
   if (!parsed.success) {
-    throw new KiroProofError('CONFIG_INVALID', 'The change would make the configuration invalid', formatIssues(parsed.error).map((i) => `${i.path}: ${i.message}`).join('\n'), formatIssues(parsed.error));
+    throw new TrueSpecError('CONFIG_INVALID', 'The change would make the configuration invalid', formatIssues(parsed.error).map((i) => `${i.path}: ${i.message}`).join('\n'), formatIssues(parsed.error));
   }
   writeFileAtomic(path.join(dir, CONFIG_FILE), JSON.stringify(raw, null, 2) + '\n');
   return parsed.data;
@@ -183,7 +183,7 @@ type RawReq = Record<string, unknown> & { id: string; tests?: unknown[] };
 export function upsertRequirement(dir: string, input: Omit<RequirementDefinition, 'tests'> & { tests?: TestDefinition[] }): void {
   const checked = requirementSchema.safeParse({ ...input, tests: input.tests ?? [] });
   if (!checked.success) {
-    throw new KiroProofError('INVALID_INPUT', 'Invalid requirement', formatIssues(checked.error).map((i) => `${i.path}: ${i.message}`).join('\n'));
+    throw new TrueSpecError('INVALID_INPUT', 'Invalid requirement', formatIssues(checked.error).map((i) => `${i.path}: ${i.message}`).join('\n'));
   }
   updateConfig(dir, (raw) => {
     const list = (Array.isArray(raw.requirements) ? raw.requirements : []) as RawReq[];
@@ -199,7 +199,7 @@ export function deleteRequirement(dir: string, id: string): void {
   updateConfig(dir, (raw) => {
     const list = (Array.isArray(raw.requirements) ? raw.requirements : []) as RawReq[];
     const next = list.filter((r) => r.id !== id);
-    if (next.length === list.length) throw new KiroProofError('REQUIREMENT_NOT_FOUND', `Requirement ${id} is not defined in ${CONFIG_FILE}`);
+    if (next.length === list.length) throw new TrueSpecError('REQUIREMENT_NOT_FOUND', `Requirement ${id} is not defined in ${CONFIG_FILE}`);
     raw.requirements = next;
   });
 }
@@ -210,7 +210,7 @@ export function addTestsToRequirement(dir: string, reqId: string, tests: TestDef
     const list = (Array.isArray(raw.requirements) ? raw.requirements : []) as RawReq[];
     let req = list.find((r) => r.id === reqId);
     if (!req) {
-      if (!fallback) throw new KiroProofError('REQUIREMENT_NOT_FOUND', `Requirement ${reqId} not found`);
+      if (!fallback) throw new TrueSpecError('REQUIREMENT_NOT_FOUND', `Requirement ${reqId} not found`);
       req = { ...fallback, tests: [] } as RawReq;
       list.push(req);
     }
@@ -285,15 +285,15 @@ export function planInit(dir: string, opts: { name?: string; baseURL?: string } 
 export function applyInit(dir: string, opts: { name?: string; baseURL?: string } = {}): InitPlan {
   const abs = path.resolve(dir);
   if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) {
-    throw new KiroProofError('PROJECT_NOT_FOUND', `Directory not found: ${abs}`);
+    throw new TrueSpecError('PROJECT_NOT_FOUND', `Directory not found: ${abs}`);
   }
   const plan = planInit(abs, opts);
   if (plan.files[0]!.exists) {
-    throw new KiroProofError('CONFIG_EXISTS', `${CONFIG_FILE} already exists in ${abs}`, 'KiroProof never overwrites an existing configuration. Edit it directly.');
+    throw new TrueSpecError('CONFIG_EXISTS', `${CONFIG_FILE} already exists in ${abs}`, 'TrueSpec never overwrites an existing configuration. Edit it directly.');
   }
   const parsed = configSchema.safeParse(plan.config);
   if (!parsed.success) {
-    throw new KiroProofError('INVALID_INPUT', 'Invalid init options', formatIssues(parsed.error).map((i) => `${i.path}: ${i.message}`).join('\n'));
+    throw new TrueSpecError('INVALID_INPUT', 'Invalid init options', formatIssues(parsed.error).map((i) => `${i.path}: ${i.message}`).join('\n'));
   }
   writeFileAtomic(path.join(abs, CONFIG_FILE), JSON.stringify(plan.config, null, 2) + '\n');
   if (!plan.files[1]!.exists) writeFileAtomic(path.join(abs, DATA_DIR, '.gitignore'), 'runs/\n');

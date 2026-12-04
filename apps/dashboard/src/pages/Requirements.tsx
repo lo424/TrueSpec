@@ -51,7 +51,7 @@ function RequirementEditor({ open, onClose, initial }: { open: boolean; onClose:
                 priority: form.priority,
                 acceptanceCriteria: form.criteria.split('\n').map((s) => s.trim()).filter(Boolean),
               });
-              toast.push({ tone: 'success', title: `${form.id} saved`, body: 'Written to kiroproof.config.json' });
+              toast.push({ tone: 'success', title: `${form.id} saved`, body: 'Written to truespec.config.json' });
               await reloadProject();
               onClose();
             } catch (e) {
@@ -76,7 +76,7 @@ function RequirementEditor({ open, onClose, initial }: { open: boolean; onClose:
           <Field label="Priority">{(id) => <select id={id} className={inputCls} value={form.priority} onChange={set('priority')}>{PRIORITIES.map((c) => <option key={c}>{c}</option>)}</select>}</Field>
         </div>
         <Field label="Acceptance criteria" hint="One per line. Measurable statements work best.">{(id) => <textarea id={id} className={inputCls + ' h-24 py-2'} value={form.criteria} onChange={set('criteria')} />}</Field>
-        <p className="text-[12px] text-muted">Saving edits <Mono>kiroproof.config.json</Mono> (validated before writing). Existing tests are kept.</p>
+        <p className="text-[12px] text-muted">Saving edits <Mono>truespec.config.json</Mono> (validated before writing). Existing tests are kept.</p>
         <ErrorNote error={error} />
       </div>
     </Modal>
@@ -111,7 +111,7 @@ function SuggestionsDialog({ req, onClose }: { req: RequirementDTO; onClose: () 
             setBusy(true);
             try {
               const r = await api.addTests(projectId, req.id, data.suggestions);
-              toast.push({ tone: 'success', title: `Added ${r.added.join(', ')} as skipped`, body: 'Replace the TODO locators in kiroproof.config.json, then remove "skip".' });
+              toast.push({ tone: 'success', title: `Added ${r.added.join(', ')} as skipped`, body: 'Replace the TODO locators in truespec.config.json, then remove "skip".' });
               await reloadProject();
               onClose();
             } catch (e) {
@@ -223,7 +223,7 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
             </div>
           </div>
         )}
-        <Field label="File inside the project" hint="Supported: KiroProof Markdown (## REQ-001: Title), Kiro spec requirements.md (### Requirement 1: Title), or JSON.">
+        <Field label="File inside the project" hint="Supported: TrueSpec Markdown (## REQ-001: Title), Kiro spec requirements.md (### Requirement 1: Title), or JSON.">
           {(id) => <input id={id} className={inputCls + ' font-mono'} value={path} onChange={(e) => { setPath(e.target.value); setPreview(null); }} placeholder=".kiro/specs/my-feature/requirements.md" />}
         </Field>
         <ErrorNote error={error} />
@@ -256,7 +256,7 @@ function AiDraftButton({ req }: { req: RequirementDTO }) {
         icon={<Sparkles className="size-3.5" aria-hidden />}
         loading={busy}
         disabled={!configured || !projectId || req.acceptanceCriteria.length === 0}
-        title={!configured ? 'Set GEMINI_API_KEY (free from Google AI Studio) or ANTHROPIC_API_KEY before starting kiroproof serve.' : req.acceptanceCriteria.length === 0 ? 'Add acceptance criteria first.' : `${status.data?.note} Model: ${status.data?.model}.`}
+        title={!configured ? 'Set GEMINI_API_KEY (free from Google AI Studio) or ANTHROPIC_API_KEY before starting truespec serve.' : req.acceptanceCriteria.length === 0 ? 'Add acceptance criteria first.' : `${status.data?.note} Model: ${status.data?.model}.`}
         onClick={async () => {
           if (!projectId) return;
           setBusy(true);
@@ -358,7 +358,7 @@ function RequirementDetail({ req, onClose }: { req: RequirementDTO; onClose: () 
               {req.tests.length > 0 && <RunButton size="sm" variant="secondary" label="Run these tests" testIds={req.tests.map((t) => t.id)} />}
             </div>
             {req.tests.length === 0 ? (
-              <p className="text-[13px] text-muted">No tests verify this requirement yet. Generate suggestions or add tests in <Mono>kiroproof.config.json</Mono>.</p>
+              <p className="text-[13px] text-muted">No tests verify this requirement yet. Generate suggestions or add tests in <Mono>truespec.config.json</Mono>.</p>
             ) : (
               <ul className="space-y-2">
                 {req.tests.map((t) => (
@@ -412,7 +412,7 @@ function RequirementDetail({ req, onClose }: { req: RequirementDTO; onClose: () 
       <ConfirmDialog
         open={deleting}
         title={`Delete ${req.id}?`}
-        body={<>This removes the requirement <strong>and its {req.tests.length} test(s)</strong> from <Mono>kiroproof.config.json</Mono>{detail?.hasConfig && req.origin === 'config+imported' ? '. It will still appear as an imported requirement from its source file.' : '.'} Past run reports are not changed.</>}
+        body={<>This removes the requirement <strong>and its {req.tests.length} test(s)</strong> from <Mono>truespec.config.json</Mono>{detail?.hasConfig && req.origin === 'config+imported' ? '. It will still appear as an imported requirement from its source file.' : '.'} Past run reports are not changed.</>}
         confirmLabel="Delete requirement"
         busy={busy}
         onClose={() => setDeleting(false)}

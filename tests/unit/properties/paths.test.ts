@@ -2,7 +2,7 @@
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import { resolveInside } from '@kiroproof/core';
+import { resolveInside } from '@truespec/core';
 import { tmpDir } from '../../helpers.js';
 
 describe('resolveInside() properties', () => {

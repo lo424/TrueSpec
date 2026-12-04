@@ -1,5 +1,5 @@
 import type { Locator as PwLocator, Page } from 'playwright';
-import type { Locator } from '@kiroproof/core';
+import type { Locator } from '@truespec/core';
 
 type AriaRole = Parameters<Page['getByRole']>[0];
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareRuns } from '@kiroproof/core';
+import { compareRuns } from '@truespec/core';
 import { report, testResult } from './fixtures.js';
 
 describe('run comparison', () => {

@@ -1,5 +1,5 @@
 import type { Page } from 'playwright';
-import type { Locator } from '@kiroproof/core';
+import type { Locator } from '@truespec/core';
 
 export interface LocatorSuggestion {
   locator: Locator;
@@ -65,7 +65,7 @@ interface Candidate { role: string | null; name: string; label: string | null; t
 
 /**
  * Suggests up to three replacement locators for one that matched nothing. Suggestions are recorded with the
- * failure for a person (or agent) to review; KiroProof never rewrites a test by itself.
+ * failure for a person (or agent) to review; TrueSpec never rewrites a test by itself.
  */
 export async function suggestLocators(page: Page, wanted: Locator): Promise<LocatorSuggestion[]> {
   const target = wantedName(wanted);

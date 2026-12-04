@@ -5,14 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
   CONFIG_FILE,
-  KIROPROOF_VERSION,
-  KiroProofError,
+  TRUESPEC_VERSION,
+  TrueSpecError,
   resolveInside,
   applyInit,
   assertRunId,
   compareRuns,
   hasConfig,
-  kiroproofHome,
+  truespecHome,
   latestReport,
   listRunIds,
   listRuns,
@@ -20,11 +20,11 @@ import {
   criteriaStatus,
   planInit,
   readReport,
-  toKiroProofError,
+  toTrueSpecError,
   type RunReport,
-} from '@kiroproof/core';
-import { chromiumStatus, generateMutants, renderReportPdf, runMutationTesting, runVerification } from '@kiroproof/verification-engine';
-import { renderJUnit, renderMarkdownSummary } from '@kiroproof/report-generator';
+} from '@truespec/core';
+import { chromiumStatus, generateMutants, renderReportPdf, runMutationTesting, runVerification } from '@truespec/verification-engine';
+import { renderJUnit, renderMarkdownSummary } from '@truespec/report-generator';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..', '..');
@@ -46,10 +46,10 @@ const ms = (n: number) => (n < 1000 ? `${n}ms` : `${(n / 1000).toFixed(1)}s`);
 
 const EXIT = { ok: 0, failed: 1, usage: 2, runError: 3 } as const;
 
-const HELP = `${bold('kiroproof')} ${dim(KIROPROOF_VERSION)} — Don't trust generated code. Verify it.
+const HELP = `${bold('truespec')} ${dim(TRUESPEC_VERSION)} — Don't trust generated code. Verify it.
 
 ${bold('Usage')}
-  kiroproof <command> [options]
+  truespec <command> [options]
 
 ${bold('Commands')}
   init                 Create a starter ${CONFIG_FILE} (shows the plan; writes only with --yes)
@@ -82,7 +82,7 @@ function projectDir(v: unknown): string {
 }
 
 function printReport(r: RunReport, dir: string) {
-  out(`${violet(bold('KIROPROOF VERIFICATION'))}`);
+  out(`${violet(bold('TRUESPEC VERIFICATION'))}`);
   out(`${dim('Project:')} ${r.project.name}   ${dim('Run:')} ${r.runId}${r.label ? `  ${dim('Label:')} ${r.label}` : ''}`);
   out(`${dim('Started:')} ${r.startedAt}   ${dim('Duration:')} ${ms(r.durationMs)}   ${dim('Base URL:')} ${r.project.baseURL}`);
   out();
@@ -98,7 +98,7 @@ function printReport(r: RunReport, dir: string) {
       if (t.failure.expected) out(`      ${dim('expected:')}    ${t.failure.expected}`);
       if (t.failure.actual) out(`      ${dim('actual:')}      ${red(t.failure.actual)}`);
       const shot = [...t.evidence].reverse().find((e) => e.type === 'screenshot');
-      if (shot) out(`      ${dim('screenshot:')}  ${path.join(path.relative(process.cwd(), dir) || '.', '.kiroproof', 'runs', r.runId, shot.path)}`);
+      if (shot) out(`      ${dim('screenshot:')}  ${path.join(path.relative(process.cwd(), dir) || '.', '.truespec', 'runs', r.runId, shot.path)}`);
     }
     if (t.skipReason && t.status === 'skipped') out(`      ${dim(t.skipReason)}`);
   }
@@ -115,7 +115,7 @@ function printReport(r: RunReport, dir: string) {
     for (const q of failedReqs) out(`  ${red(q.id)} — ${q.title}`);
   }
   out();
-  out(`${dim('Report:')} ${path.join(path.relative(process.cwd(), dir) || '.', '.kiroproof', 'runs', r.runId, 'report.html')}`);
+  out(`${dim('Report:')} ${path.join(path.relative(process.cwd(), dir) || '.', '.truespec', 'runs', r.runId, 'report.html')}`);
 }
 
 function exitFor(r: RunReport): number {
@@ -126,7 +126,7 @@ function exitFor(r: RunReport): number {
 
 function parseBrowser(v: string): 'chromium' | 'firefox' | 'webkit' {
   if (v === 'chromium' || v === 'firefox' || v === 'webkit') return v;
-  throw new KiroProofError('INVALID_INPUT', `Unknown browser "${v}"`, 'Use chromium, firefox or webkit.');
+  throw new TrueSpecError('INVALID_INPUT', `Unknown browser "${v}"`, 'Use chromium, firefox or webkit.');
 }
 
 async function cmdMutate(argv: string[]): Promise<number> {
@@ -141,7 +141,7 @@ async function cmdMutate(argv: string[]): Promise<number> {
   if (!values.yes) {
     out(`Mutation testing would temporarily edit ${values.file} ${preview.length} time(s), run the suite each time, and restore the original afterwards:`);
     for (const m of preview) out(dim(`  #${m.id} line ${m.line}: ${m.operator}   ${m.mutated}`));
-    out(yellow('Nothing was changed. Re-run with --yes to start (a backup is kept in .kiroproof/mutation-backup while it runs).'));
+    out(yellow('Nothing was changed. Re-run with --yes to start (a backup is kept in .truespec/mutation-backup while it runs).'));
     return EXIT.ok;
   }
   const controller = new AbortController();
@@ -186,7 +186,7 @@ async function cmdVerify(argv: string[]): Promise<number> {
     err(yellow('\nCancelling… (press Ctrl+C again to force quit)'));
     controller.abort();
   });
-  if (!values.json) out(dim(`KiroProof ${KIROPROOF_VERSION} — verifying ${dir}`));
+  if (!values.json) out(dim(`TrueSpec ${TRUESPEC_VERSION} — verifying ${dir}`));
   const report = await runVerification({
     projectDir: dir,
     ...(testIds.length ? { testIds } : {}),
@@ -221,11 +221,11 @@ async function cmdReport(argv: string[]): Promise<number> {
   const dir = projectDir(values.project);
   const r = values.run ? readReport(dir, assertRunId(values.run)) : latestReport(dir);
   if (r && values.pdf) {
-    const file = await renderReportPdf(path.join(dir, '.kiroproof', 'runs', r.runId, 'report.html'), path.resolve(values.pdf));
+    const file = await renderReportPdf(path.join(dir, '.truespec', 'runs', r.runId, 'report.html'), path.resolve(values.pdf));
     out(`PDF written: ${file}`);
     return EXIT.ok;
   }
-  if (!r) throw new KiroProofError('RUN_NOT_FOUND', 'No completed runs yet', 'Run "kiroproof verify" first.');
+  if (!r) throw new TrueSpecError('RUN_NOT_FOUND', 'No completed runs yet', 'Run "truespec verify" first.');
   if (values.json) out(JSON.stringify(r, null, 2));
   else if (values.markdown) out(renderMarkdownSummary(r));
   else printReport(r, dir);
@@ -275,7 +275,7 @@ function cmdHistory(argv: string[]): number {
     out(JSON.stringify(runs, null, 2));
     return EXIT.ok;
   }
-  if (!runs.length) out(dim('No runs yet. Run "kiroproof verify".'));
+  if (!runs.length) out(dim('No runs yet. Run "truespec verify".'));
   for (const r of runs) {
     out(`${cyan(r.runId)}  ${statusText(r.status).padEnd(useColor ? 22 : 12)} ${String(r.summary.passed).padStart(3)} passed ${String(r.summary.failed).padStart(3)} failed  ${dim(ms(r.durationMs).padStart(6))}  ${dim(r.trigger)}${r.label ? ` ${dim(`"${r.label}"`)}` : ''}${r.corrupted ? red(' (corrupted)') : ''}`);
   }
@@ -288,7 +288,7 @@ function cmdCompare(argv: string[]): number {
   const ids = listRunIds(dir);
   const head = positionals[1] ?? ids[0];
   const base = positionals[0] ?? ids[1];
-  if (!head || !base) throw new KiroProofError('RUN_NOT_FOUND', 'Need at least two runs to compare');
+  if (!head || !base) throw new TrueSpecError('RUN_NOT_FOUND', 'Need at least two runs to compare');
   const cmp = compareRuns(readReport(dir, assertRunId(base)), readReport(dir, assertRunId(head)));
   if (values.json) {
     out(JSON.stringify(cmp, null, 2));
@@ -314,8 +314,8 @@ function cmdInit(argv: string[]): number {
   const dir = projectDir(values.project);
   const opts = { ...(values.name ? { name: values.name } : {}), ...(values['base-url'] ? { baseURL: values['base-url'] } : {}) };
   const plan = planInit(dir, opts);
-  if (plan.files[0]!.exists) throw new KiroProofError('CONFIG_EXISTS', `${CONFIG_FILE} already exists in ${dir}`, 'KiroProof never overwrites it. Edit the file directly.');
-  out(bold(`kiroproof init will create in ${dir}:`));
+  if (plan.files[0]!.exists) throw new TrueSpecError('CONFIG_EXISTS', `${CONFIG_FILE} already exists in ${dir}`, 'TrueSpec never overwrites it. Edit the file directly.');
+  out(bold(`truespec init will create in ${dir}:`));
   for (const f of plan.files) out(`  ${f.exists ? dim('(exists, unchanged)') : green('+')} ${f.path} ${dim(`— ${f.description}`)}`);
   if (!values.yes) {
     out();
@@ -323,7 +323,7 @@ function cmdInit(argv: string[]): number {
     return EXIT.ok;
   }
   applyInit(dir, opts);
-  out(green('\nCreated. Next: edit baseURL and requirements, start your app, then run "kiroproof verify".'));
+  out(green('\nCreated. Next: edit baseURL and requirements, start your app, then run "truespec verify".'));
   return EXIT.ok;
 }
 
@@ -335,7 +335,7 @@ async function cmdDoctor(argv: string[]): Promise<number> {
   checks.push({ name: 'Node.js', ok: maj > 20 || (maj === 20 && min >= 19), detail: process.version, hint: 'Install Node.js 20.19+ (22 LTS recommended).' });
   const ch = chromiumStatus();
   checks.push({ name: 'Playwright Chromium', ok: ch.installed, detail: ch.installed ? ch.path : 'not installed', hint: 'npx playwright install chromium' });
-  const home = kiroproofHome();
+  const home = truespecHome();
   let writable = true;
   try {
     fs.mkdirSync(home, { recursive: true });
@@ -343,7 +343,7 @@ async function cmdDoctor(argv: string[]): Promise<number> {
   } catch {
     writable = false;
   }
-  checks.push({ name: 'State directory', ok: writable, detail: home, hint: 'Set KIROPROOF_HOME to a writable directory.' });
+  checks.push({ name: 'State directory', ok: writable, detail: home, hint: 'Set TRUESPEC_HOME to a writable directory.' });
   if (hasConfig(dir)) {
     const p = loadProject(dir);
     checks.push({ name: CONFIG_FILE, ok: p.valid, detail: p.valid ? `${p.requirements.length} requirements, ${p.requirements.reduce((n, r) => n + r.tests.length, 0)} tests` : p.issues.map((i) => `${i.path}: ${i.message}`).join('; '), hint: 'Fix the listed issues.' });
@@ -358,14 +358,14 @@ async function cmdDoctor(argv: string[]): Promise<number> {
       checks.push({ name: 'Application reachable', ok: reachable, detail: p.config.baseURL, hint: 'Start your app, or fix baseURL.' });
     }
   } else {
-    checks.push({ name: CONFIG_FILE, ok: null, detail: `not found in ${dir}`, hint: 'Run "kiroproof init".' });
+    checks.push({ name: CONFIG_FILE, ok: null, detail: `not found in ${dir}`, hint: 'Run "truespec init".' });
   }
   const dash = path.join(repoRoot, 'apps', 'dashboard', 'dist', 'index.html');
   checks.push({ name: 'Dashboard build', ok: fs.existsSync(dash), detail: fs.existsSync(dash) ? 'built' : 'not built', hint: 'npm run build' });
   if (values.json) {
     out(JSON.stringify(checks, null, 2));
   } else {
-    out(bold('kiroproof doctor'));
+    out(bold('truespec doctor'));
     for (const ck of checks) {
       const icon = ck.ok === true ? green('✓') : ck.ok === false ? red('✕') : yellow('–');
       out(`  ${icon} ${ck.name.padEnd(24)} ${dim(ck.detail)}`);
@@ -379,10 +379,10 @@ async function cmdServe(argv: string[]): Promise<number> {
   const { values } = parseArgs({ args: argv, options: { port: { type: 'string' }, host: { type: 'string' }, 'read-only': { type: 'boolean' } } });
   const host = values.host ?? '127.0.0.1';
   if (!['127.0.0.1', 'localhost', '::1'].includes(host)) {
-    throw new KiroProofError('PERMISSION_DENIED', 'The dashboard only binds to loopback addresses', 'KiroProof can run browsers on your machine; it must not be exposed to the network.');
+    throw new TrueSpecError('PERMISSION_DENIED', 'The dashboard only binds to loopback addresses', 'TrueSpec can run browsers on your machine; it must not be exposed to the network.');
   }
-  const port = Number(values.port ?? process.env.KIROPROOF_PORT ?? 4317);
-  const { createServer } = await import('@kiroproof/server');
+  const port = Number(values.port ?? process.env.TRUESPEC_PORT ?? 4317);
+  const { createServer } = await import('@truespec/server');
   const app = await createServer({
     dashboardDir: path.join(repoRoot, 'apps', 'dashboard', 'dist'),
     cliEntry: fileURLToPath(import.meta.url),
@@ -391,7 +391,7 @@ async function cmdServe(argv: string[]): Promise<number> {
   });
   await app.listen({ host, port });
   const dashBuilt = fs.existsSync(path.join(repoRoot, 'apps', 'dashboard', 'dist', 'index.html'));
-  out(`${violet(bold('KiroProof'))} dashboard → ${bold(`http://localhost:${port}`)} ${dim('(local only)')}`);
+  out(`${violet(bold('TrueSpec'))} dashboard → ${bold(`http://localhost:${port}`)} ${dim('(local only)')}`);
   if (!dashBuilt) out(yellow('Dashboard is not built yet; run "npm run build". The API is available at /api.'));
   const stop = async () => {
     out(dim('\nShutting down…'));
@@ -406,8 +406,8 @@ async function cmdServe(argv: string[]): Promise<number> {
 async function cmdMcp(argv: string[]): Promise<number> {
   const { values } = parseArgs({ args: argv, options: { project: { type: 'string', short: 'p', multiple: true }, 'no-registry': { type: 'boolean' } } });
   const projects = (values.project ?? []).map((p) => path.resolve(p));
-  for (const p of projects) if (!fs.existsSync(p)) throw new KiroProofError('PROJECT_NOT_FOUND', `--project directory not found: ${p}`);
-  const { startStdioServer } = await import('@kiroproof/mcp-server');
+  for (const p of projects) if (!fs.existsSync(p)) throw new TrueSpecError('PROJECT_NOT_FOUND', `--project directory not found: ${p}`);
+  const { startStdioServer } = await import('@truespec/mcp-server');
   await startStdioServer({ projects, includeRegistry: !values['no-registry'] });
   return new Promise<number>(() => undefined);
 }
@@ -419,7 +419,7 @@ export async function main(argv: string[]): Promise<number> {
     return EXIT.ok;
   }
   if (cmd === '-v' || cmd === '--version') {
-    out(KIROPROOF_VERSION);
+    out(TRUESPEC_VERSION);
     return EXIT.ok;
   }
   if (rest.includes('-h') || rest.includes('--help')) {
@@ -440,17 +440,17 @@ export async function main(argv: string[]): Promise<number> {
   };
   const fn = commands[cmd];
   if (!fn) {
-    err(red(`Unknown command "${cmd}".`) + ' Run "kiroproof --help".');
+    err(red(`Unknown command "${cmd}".`) + ' Run "truespec --help".');
     return EXIT.usage;
   }
   try {
     return await fn(rest);
   } catch (e) {
-    const ke = toKiroProofError(e);
+    const ke = toTrueSpecError(e);
     const isArgError = (e as { code?: string })?.code?.startsWith?.('ERR_PARSE_ARGS');
     if (isArgError) {
       err(red((e as Error).message));
-      err(dim('Run "kiroproof --help" for usage.'));
+      err(dim('Run "truespec --help" for usage.'));
       return EXIT.usage;
     }
     err(red(`${ke.code}: ${ke.message}`));

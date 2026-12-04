@@ -1,5 +1,5 @@
 {
-  "name": "@kiroproof/server",
+  "name": "@truespec/server",
   "version": "0.1.0",
   "license": "MIT",
   "type": "module",
@@ -17,8 +17,8 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
     "@fastify/static": "^11.0.0",
-    "@kiroproof/core": "0.1.0",
-    "@kiroproof/verification-engine": "0.1.0",
+    "@truespec/core": "0.1.0",
+    "@truespec/verification-engine": "0.1.0",
     "fastify": "^5.12.8"
   }
 }

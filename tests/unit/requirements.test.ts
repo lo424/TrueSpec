@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { detectFormat, findAmbiguities, inferCategory, parseRequirementsSource, suggestTests } from '@kiroproof/core';
+import { detectFormat, findAmbiguities, inferCategory, parseRequirementsSource, suggestTests } from '@truespec/core';
 import { exampleDir, repoRoot } from '../helpers.js';
 
 describe('requirement parsing', () => {
-  it('parses KiroProof Markdown with metadata, criteria and source lines', () => {
+  it('parses TrueSpec Markdown with metadata, criteria and source lines', () => {
     const r = parseRequirementsSource('requirements.md', fs.readFileSync(path.join(exampleDir, 'requirements.md'), 'utf8'));
-    expect(r.format).toBe('kiroproof-markdown');
+    expect(r.format).toBe('truespec-markdown');
     expect(r.requirements).toHaveLength(10);
     const req2 = r.requirements.find((x) => x.id === 'REQ-002')!;
     expect(req2.category).toBe('validation');
@@ -18,8 +18,8 @@ describe('requirement parsing', () => {
   });
 
   it('parses a Kiro spec requirements.md (EARS acceptance criteria)', () => {
-    const file = path.join(repoRoot, '.kiro', 'specs', 'kiroproof-mvp', 'requirements.md');
-    const r = parseRequirementsSource('.kiro/specs/kiroproof-mvp/requirements.md', fs.readFileSync(file, 'utf8'));
+    const file = path.join(repoRoot, '.kiro', 'specs', 'truespec-mvp', 'requirements.md');
+    const r = parseRequirementsSource('.kiro/specs/truespec-mvp/requirements.md', fs.readFileSync(file, 'utf8'));
     expect(r.format).toBe('kiro-spec');
     expect(r.requirements.length).toBeGreaterThanOrEqual(10);
     expect(r.requirements[0]!.id).toBe('SPEC-1');

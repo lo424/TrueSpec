@@ -44,7 +44,7 @@ function ProjectSettings({ config }: { config: ProjectConfigDTO }) {
             evidence: { screenshots: f.screenshots, trace: f.trace, retainRuns: f.retainRuns },
             retries: f.retries,
           });
-          toast.push({ tone: 'success', title: 'Settings saved', body: 'Written to kiroproof.config.json' });
+          toast.push({ tone: 'success', title: 'Settings saved', body: 'Written to truespec.config.json' });
           await reloadProject();
         } catch (err) {
           setError(err as ApiError);
@@ -86,7 +86,7 @@ function ProjectSettings({ config }: { config: ProjectConfigDTO }) {
       </Card>
       <ErrorNote error={error} />
       <div className="flex items-center gap-3">
-        <Button type="submit" variant="primary" loading={busy} icon={<Save className="size-4" aria-hidden />}>Save to kiroproof.config.json</Button>
+        <Button type="submit" variant="primary" loading={busy} icon={<Save className="size-4" aria-hidden />}>Save to truespec.config.json</Button>
         <span className="text-[12px] text-muted">Changes are validated before the file is written.</span>
       </div>
     </form>
@@ -119,7 +119,7 @@ function AuditLog() {
           </table>
         </div>
       )}
-      <p className="px-4 py-2 border-t kp-stitch text-[11.5px] text-muted">Stored only on this machine in <Mono>~/.kiroproof/audit.jsonl</Mono>. Start <Mono>kiroproof serve --read-only</Mono> to share results without allowing runs or edits.</p>
+      <p className="px-4 py-2 border-t kp-stitch text-[11.5px] text-muted">Stored only on this machine in <Mono>~/.truespec/audit.jsonl</Mono>. Start <Mono>truespec serve --read-only</Mono> to share results without allowing runs or edits.</p>
     </Card>
   );
 }
@@ -134,7 +134,7 @@ export function SettingsPage() {
   const theme = state.preferences.theme;
   return (
     <div className="space-y-5 kp-in max-w-4xl">
-      <PageHeader title="Settings" description={<>Project settings live in <Mono>kiroproof.config.json</Mono>; preferences live in <Mono>{state.home}</Mono>.</>} />
+      <PageHeader title="Settings" description={<>Project settings live in <Mono>truespec.config.json</Mono>; preferences live in <Mono>{state.home}</Mono>.</>} />
       {detail.config ? <ProjectSettings key={detail.configHash} config={detail.config} /> : <ErrorNote error={{ message: 'Fix the configuration file to edit project settings.', hint: detail.issues.map((i) => `${i.path}: ${i.message}`).join('\n') }} />}
 
       <AuditLog />
@@ -146,13 +146,13 @@ export function SettingsPage() {
       <Card title="Local storage">
         <dl className="grid grid-cols-[160px_minmax(0,1fr)] gap-y-2 text-[13px]">
           <dt className="text-muted">Project folder</dt><dd className="font-mono text-[12.5px] break-all">{detail.project.path}</dd>
-          <dt className="text-muted">Run evidence</dt><dd className="font-mono text-[12.5px] break-all">{detail.project.path}/.kiroproof/runs ({runs.length} run{runs.length === 1 ? '' : 's'})</dd>
+          <dt className="text-muted">Run evidence</dt><dd className="font-mono text-[12.5px] break-all">{detail.project.path}/.truespec/runs ({runs.length} run{runs.length === 1 ? '' : 's'})</dd>
           <dt className="text-muted">App state</dt><dd className="font-mono text-[12.5px] break-all">{state.home}</dd>
         </dl>
         <div className="flex flex-wrap items-end gap-3 mt-5 pt-4 border-t border-line">
           <Field label="Keep newest runs">{(id) => <input id={id} type="number" min={1} className={inputCls + ' w-28'} value={keep} onChange={(e) => setKeep(Math.max(1, Number(e.target.value)))} />}</Field>
           <Button variant="danger" icon={<Trash2 className="size-4" aria-hidden />} disabled={runs.length <= keep} onClick={() => setConfirm('retention')}>Delete older runs</Button>
-          <Button variant="ghost" icon={<FolderMinus className="size-4" aria-hidden />} onClick={() => setConfirm('forget')}>Remove project from KiroProof</Button>
+          <Button variant="ghost" icon={<FolderMinus className="size-4" aria-hidden />} onClick={() => setConfirm('forget')}>Remove project from TrueSpec</Button>
         </div>
       </Card>
 
@@ -188,8 +188,8 @@ export function SettingsPage() {
       />
       <ConfirmDialog
         open={confirm === 'forget'}
-        title="Remove project from KiroProof?"
-        body="KiroProof forgets this folder and stops allowing access to it. Your files, configuration and run evidence stay on disk."
+        title="Remove project from TrueSpec?"
+        body="TrueSpec forgets this folder and stops allowing access to it. Your files, configuration and run evidence stay on disk."
         confirmLabel="Remove"
         busy={busy}
         onClose={() => setConfirm(null)}

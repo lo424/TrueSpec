@@ -30,10 +30,10 @@ export const locatorSchema = z.union([
 ]);
 export type Locator = z.infer<typeof locatorSchema>;
 
-/** Fill values may come from KIROPROOF_* environment variables so credentials never live in config. */
+/** Fill values may come from TRUESPEC_* environment variables so credentials never live in config. */
 export const valueSchema = z.union([
   z.string().max(10_000),
-  z.strictObject({ env: z.string().regex(/^KIROPROOF_[A-Z0-9_]+$/, 'Only KIROPROOF_* environment variables may be referenced') }),
+  z.strictObject({ env: z.string().regex(/^TRUESPEC_[A-Z0-9_]+$/, 'Only TRUESPEC_* environment variables may be referenced') }),
 ]);
 export type StepValue = z.infer<typeof valueSchema>;
 
@@ -103,7 +103,7 @@ export const stepSchema = z.discriminatedUnion('action', [
     ...base,
   }),
   /**
-   * Visual regression check against a stored baseline image (.kiroproof/baselines/<browser>/<test>-<name>.png).
+   * Visual regression check against a stored baseline image (.truespec/baselines/<browser>/<test>-<name>.png).
    * With no baseline yet, the current image becomes the baseline and the result says so — nothing is compared.
    */
   z.strictObject({
@@ -200,8 +200,8 @@ export const configSchema = z
     /** Post a summary to a webhook (Slack/Teams/Discord-compatible "text" field) when a run finishes. */
     notifications: z
       .strictObject({
-        /** Name of the KIROPROOF_* environment variable that holds the webhook URL — never the URL itself. */
-        webhookEnv: z.string().regex(/^KIROPROOF_[A-Z0-9_]+$/, 'Webhook URLs must come from a KIROPROOF_* environment variable'),
+        /** Name of the TRUESPEC_* environment variable that holds the webhook URL — never the URL itself. */
+        webhookEnv: z.string().regex(/^TRUESPEC_[A-Z0-9_]+$/, 'Webhook URLs must come from a TRUESPEC_* environment variable'),
         on: z.array(z.enum(['passed', 'failed', 'error', 'cancelled'])).min(1).default(['failed', 'error']),
       })
       .optional(),
@@ -231,8 +231,8 @@ export const configSchema = z
     });
   });
 
-export type KiroProofConfigInput = z.input<typeof configSchema>;
-export type KiroProofConfig = z.output<typeof configSchema>;
+export type TrueSpecConfigInput = z.input<typeof configSchema>;
+export type TrueSpecConfig = z.output<typeof configSchema>;
 
 /** Returns an error message if `path` would leave the allowed origins, otherwise null. */
 export function checkNavigationTarget(path: string, baseURL: string, allowedOrigins: string[] = []): string | null {

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkNavigationTarget, configSchema, formatIssues } from '@kiroproof/core';
+import { checkNavigationTarget, configSchema, formatIssues } from '@truespec/core';
 import { exampleDir } from '../helpers.js';
 
 const base = { name: 'App', baseURL: 'http://localhost:3000' };
@@ -9,7 +9,7 @@ const test = (steps: unknown[], id = 'TEST-1') => ({ id, name: 'n', steps });
 
 describe('config schema', () => {
   it('accepts the bundled example configuration', () => {
-    const raw = JSON.parse(fs.readFileSync(path.join(exampleDir, 'kiroproof.config.json'), 'utf8'));
+    const raw = JSON.parse(fs.readFileSync(path.join(exampleDir, 'truespec.config.json'), 'utf8'));
     const r = configSchema.safeParse(raw);
     expect(r.success).toBe(true);
   });
@@ -56,9 +56,9 @@ describe('config schema', () => {
     expect(configSchema.safeParse(extra).success).toBe(false);
   });
 
-  it('only allows KIROPROOF_* environment variables as fill values', () => {
+  it('only allows TRUESPEC_* environment variables as fill values', () => {
     const mk = (env: string) => ({ ...base, requirements: [{ id: 'R1', title: 't', tests: [test([{ action: 'fill', target: '#p', value: { env } }])] }] });
-    expect(configSchema.safeParse(mk('KIROPROOF_TEST_PASSWORD')).success).toBe(true);
+    expect(configSchema.safeParse(mk('TRUESPEC_TEST_PASSWORD')).success).toBe(true);
     expect(configSchema.safeParse(mk('AWS_SECRET_ACCESS_KEY')).success).toBe(false);
   });
 

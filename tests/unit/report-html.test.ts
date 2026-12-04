@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderHtmlReport, renderJUnit, renderMarkdownSummary } from '@kiroproof/report-generator';
+import { renderHtmlReport, renderJUnit, renderMarkdownSummary } from '@truespec/report-generator';
 import { report, testResult } from './fixtures.js';
 
 describe('HTML report', () => {
@@ -66,7 +66,7 @@ describe('Markdown summary', () => {
       testResult('T1', 'failed', { name: 'a | b <img src=x>', failure: { stepIndex: 0, action: 'click', stepSummary: 'click [x]', message: 'm', expected: 'one\ntwo', actual: '`x`', kind: 'assertion', transient: false } }),
     ], { status: 'failed' });
     const out = renderMarkdownSummary(r);
-    expect(out).toContain('## KiroProof · ❌ failed');
+    expect(out).toContain('## TrueSpec · ❌ failed');
     expect(out).toContain('| `T1` a \\| b \\<img src=x\\> | REQ-1 | 1. click \\[x\\] | one two | \\`x\\` |');
     expect(out).not.toMatch(/[^\\]<img/);
   });

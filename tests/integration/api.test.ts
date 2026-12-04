@@ -1,6 +1,6 @@
 import type { ChildProcess } from 'node:child_process';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createServer } from '@kiroproof/server';
+import { createServer } from '@truespec/server';
 import { copyExample, freePort, startExample, tmpDir } from '../helpers.js';
 
 let app: Awaited<ReturnType<typeof createServer>>;
@@ -71,7 +71,7 @@ describe('project and run API', () => {
     const html = await get(`/api/projects/${id}/runs/${runId}/files/report.html`);
     expect(html.headers['content-security-policy']).toContain("default-src 'none'");
 
-    expect((await get(`/api/projects/${id}/runs/${runId}/files/..%2F..%2F..%2Fkiroproof.config.json`)).statusCode).toBeGreaterThanOrEqual(400);
+    expect((await get(`/api/projects/${id}/runs/${runId}/files/..%2F..%2F..%2Ftruespec.config.json`)).statusCode).toBeGreaterThanOrEqual(400);
     expect((await get(`/api/projects/${id}/runs/..%2F..%2Fsecret`)).statusCode).toBe(400);
   });
 
@@ -85,7 +85,7 @@ describe('project and run API', () => {
 
   it('previews imports and generates suggestions without modifying files', async () => {
     const pv = (await post(`/api/projects/${id}/import/preview`, { path: 'requirements.md' })).json();
-    expect(pv.format).toBe('kiroproof-markdown');
+    expect(pv.format).toBe('truespec-markdown');
     const s = (await post(`/api/projects/${id}/requirements/REQ-010/suggestions`)).json();
     expect(s.suggestions[0].suggested).toBe(true);
   });

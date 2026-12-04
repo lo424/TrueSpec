@@ -26,10 +26,10 @@ export async function freePort(): Promise<number> {
 /** Copies the example app into a temp dir so tests can break/fix it without touching the repo. */
 export function copyExample(variant: 'reference' | 'buggy', port: number): string {
   const dir = tmpDir('kp-example-');
-  fs.cpSync(exampleDir, dir, { recursive: true, filter: (src) => !src.includes(`${path.sep}.kiroproof${path.sep}runs`) });
+  fs.cpSync(exampleDir, dir, { recursive: true, filter: (src) => !src.includes(`${path.sep}.truespec${path.sep}runs`) });
   const store = path.join(dir, 'demo', variant === 'buggy' ? 'store.buggy.js' : 'store.reference.js');
   fs.copyFileSync(store, path.join(dir, 'public', 'js', 'store.js'));
-  const cfgPath = path.join(dir, 'kiroproof.config.json');
+  const cfgPath = path.join(dir, 'truespec.config.json');
   const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
   cfg.baseURL = `http://localhost:${port}`;
   fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));

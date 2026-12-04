@@ -212,7 +212,7 @@ function RunRecord({ report, integrity }: { report: RunReport; integrity: 'intac
         <dt className="text-muted">Source</dt><dd>{src ? <><Mono>{src.commit}</Mono> · branch <Mono>{src.branch}</Mono> · {src.dirty ? 'working tree had uncommitted changes, so the commit alone does not reproduce this run' : 'clean working tree'}</> : 'Project is not in a git repository; no commit recorded.'}</dd>
         <dt className="text-muted">Target</dt><dd><Mono>{report.project.baseURL}</Mono></dd>
         <dt className="text-muted">Browser</dt><dd>{e.browser} {e.browserVersion ?? ''} · {e.headless ? 'headless' : 'headed'}</dd>
-        <dt className="text-muted">Runtime</dt><dd>KiroProof {e.kiroproofVersion} · Node {e.node} · {e.platform}</dd>
+        <dt className="text-muted">Runtime</dt><dd>TrueSpec {e.truespecVersion} · Node {e.node} · {e.platform}</dd>
         <dt className="text-muted">Config hash</dt><dd><Mono>{report.configHash}</Mono></dd>
         <dt className="text-muted">Report integrity</dt><dd>{integrity === 'intact' ? 'SHA-256 of report.json matches the fingerprint recorded when the run finished.' : integrity === 'modified' ? 'report.json no longer matches its recorded SHA-256 — treat these results with suspicion.' : 'No fingerprint recorded (run made by an older version).'} <span className="text-muted">A checksum detects edits; it is not a signature.</span></dd>
         <dt className="text-muted">Selection</dt><dd>{report.selection.testIds ? report.selection.testIds.join(', ') : 'all tests'}</dd>

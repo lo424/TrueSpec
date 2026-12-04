@@ -1,5 +1,5 @@
 {
-  "name": "kiroproof",
+  "name": "truespec",
   "version": "0.1.0",
   "license": "MIT",
   "type": "module",
@@ -7,6 +7,6 @@
   "types": "./dist/index.d.ts",
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
   "files": ["dist"],
-  "bin": { "kiroproof": "./dist/index.js" },
-  "dependencies": { "@kiroproof/core": "0.1.0", "@kiroproof/report-generator": "0.1.0", "@kiroproof/verification-engine": "0.1.0", "@kiroproof/server": "0.1.0", "@kiroproof/mcp-server": "0.1.0" }
+  "bin": { "truespec": "./dist/index.js" },
+  "dependencies": { "@truespec/core": "0.1.0", "@truespec/report-generator": "0.1.0", "@truespec/verification-engine": "0.1.0", "@truespec/server": "0.1.0", "@truespec/mcp-server": "0.1.0" }
 }

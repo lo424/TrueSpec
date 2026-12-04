@@ -1,21 +1,21 @@
 # Architecture
 
-See also `.kiro/specs/kiroproof-mvp/design.md` and `.kiro/steering/architecture.md`.
+See also `.kiro/specs/truespec-mvp/design.md` and `.kiro/steering/architecture.md`.
 
 ## Packages
 | Package | Depends on | Responsibility |
 |---|---|---|
-| `@kiroproof/core` | zod | Config schema, requirement parsers & ambiguity detection, test suggestions, path safety, redaction, atomic JSON I/O, run storage, comparison, project registry, repair records |
-| `@kiroproof/report-generator` | core (types) | `RunReport → self-contained HTML` |
-| `@kiroproof/verification-engine` | core, report-generator, playwright, @axe-core/playwright | `runVerification()` — executes tests, captures evidence, emits events, writes the run directory |
-| `@kiroproof/server` | core, engine, fastify | Local API, SSE event stream, run orchestration (one active run per project), static dashboard |
-| `@kiroproof/mcp-server` | core, engine, MCP SDK | MCP tools/resources over stdio |
-| `kiroproof` (CLI) | all of the above | Terminal UX; launches `serve` and `mcp` |
+| `@truespec/core` | zod | Config schema, requirement parsers & ambiguity detection, test suggestions, path safety, redaction, atomic JSON I/O, run storage, comparison, project registry, repair records |
+| `@truespec/report-generator` | core (types) | `RunReport → self-contained HTML` |
+| `@truespec/verification-engine` | core, report-generator, playwright, @axe-core/playwright | `runVerification()` — executes tests, captures evidence, emits events, writes the run directory |
+| `@truespec/server` | core, engine, fastify | Local API, SSE event stream, run orchestration (one active run per project), static dashboard |
+| `@truespec/mcp-server` | core, engine, MCP SDK | MCP tools/resources over stdio |
+| `truespec` (CLI) | all of the above | Terminal UX; launches `serve` and `mcp` |
 | `apps/dashboard` | React, react-router, Tailwind, lucide | UI only — never computes pass/fail |
 
 ## Data flow
 ```
-kiroproof.config.json ─┐
+truespec.config.json ─┐
 requirements sources ──┴─ loadProject() ─ validate (Zod) ─ merge imported requirements ─ ambiguity flags
                                    │
                          runVerification()
@@ -25,7 +25,7 @@ requirements sources ──┴─ loadProject() ─ validate (Zod) ─ merge imp
                ┌───────────────────┼──────────────────────┐
            CLI output        SSE → dashboard          MCP tool result
                                    │
-          .kiroproof/runs/<RUN-ID>/ report.json · summary.json · report.html · screenshots/ · traces/ · logs/
+          .truespec/runs/<RUN-ID>/ report.json · summary.json · report.html · screenshots/ · traces/ · logs/
 ```
 
 ## Status model
@@ -33,10 +33,10 @@ Tests: `passed | failed | error | skipped | not-run`. Requirements: `verified` (
 Run: run error → `error`; cancelled → `cancelled`; any failed/error test → `failed`; ≥1 passed → `passed`; nothing executed → `error`.
 
 ## Storage
-- `<project>/.kiroproof/runs/RUN-YYYYMMDD-HHMMSS-xxxx/` — written atomically (temp file + rename). Corrupted reports are listed as corrupted and skipped by "latest".
-- `<project>/.kiroproof/repairs.json` — agent-recorded repair attempts.
-- `~/.kiroproof/state.json` (`$KIROPROOF_HOME`) — approved projects, active project, preferences.
-- `~/.kiroproof/mcp-activity.json` — last 50 MCP tool calls (tool name, time, ok).
+- `<project>/.truespec/runs/RUN-YYYYMMDD-HHMMSS-xxxx/` — written atomically (temp file + rename). Corrupted reports are listed as corrupted and skipped by "latest".
+- `<project>/.truespec/repairs.json` — agent-recorded repair attempts.
+- `~/.truespec/state.json` (`$TRUESPEC_HOME`) — approved projects, active project, preferences.
+- `~/.truespec/mcp-activity.json` — last 50 MCP tool calls (tool name, time, ok).
 
 ## Security boundaries
 Described in [SECURITY.md](../SECURITY.md).

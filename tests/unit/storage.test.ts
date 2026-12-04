@@ -3,20 +3,20 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   applyInit, applyRetention, findRequirementSources, latestReport, listRuns, loadProject, newRunId, planInit, readReport, updateConfig, upsertRequirement, writeJsonAtomic,
-} from '@kiroproof/core';
+} from '@truespec/core';
 import { tmpDir } from '../helpers.js';
 import { report, testResult } from './fixtures.js';
 
 function writeRun(dir: string, id: string, status: 'passed' | 'failed' = 'passed') {
-  writeJsonAtomic(path.join(dir, '.kiroproof', 'runs', id, 'report.json'), report(id, [testResult('T1', status)], { status }));
+  writeJsonAtomic(path.join(dir, '.truespec', 'runs', id, 'report.json'), report(id, [testResult('T1', status)], { status }));
 }
 
 describe('init', () => {
   it('plans without writing, then refuses to overwrite', () => {
     const dir = tmpDir();
     const plan = planInit(dir, { baseURL: 'http://localhost:5000' });
-    expect(plan.files.map((f) => f.path)).toEqual(['kiroproof.config.json', '.kiroproof/.gitignore']);
-    expect(fs.existsSync(path.join(dir, 'kiroproof.config.json'))).toBe(false);
+    expect(plan.files.map((f) => f.path)).toEqual(['truespec.config.json', '.truespec/.gitignore']);
+    expect(fs.existsSync(path.join(dir, 'truespec.config.json'))).toBe(false);
     applyInit(dir, { baseURL: 'http://localhost:5000' });
     expect(loadProject(dir).valid).toBe(true);
     expect(() => applyInit(dir)).toThrow(/already exists/);
@@ -27,9 +27,9 @@ describe('config editing', () => {
   it('validates before writing and leaves the file untouched on invalid edits', () => {
     const dir = tmpDir();
     applyInit(dir);
-    const before = fs.readFileSync(path.join(dir, 'kiroproof.config.json'), 'utf8');
+    const before = fs.readFileSync(path.join(dir, 'truespec.config.json'), 'utf8');
     expect(() => updateConfig(dir, (raw) => { raw.baseURL = 'not a url'; })).toThrow(/invalid/);
-    expect(fs.readFileSync(path.join(dir, 'kiroproof.config.json'), 'utf8')).toBe(before);
+    expect(fs.readFileSync(path.join(dir, 'truespec.config.json'), 'utf8')).toBe(before);
   });
 
   it('upserts requirements and preserves existing tests', () => {
@@ -45,11 +45,11 @@ describe('config editing', () => {
 
   it('reports invalid config issues instead of throwing', () => {
     const dir = tmpDir();
-    fs.writeFileSync(path.join(dir, 'kiroproof.config.json'), '{ "name": "x", "baseURL": 5 }');
+    fs.writeFileSync(path.join(dir, 'truespec.config.json'), '{ "name": "x", "baseURL": 5 }');
     const p = loadProject(dir);
     expect(p.valid).toBe(false);
     expect(p.issues.some((i) => i.path === 'baseURL')).toBe(true);
-    fs.writeFileSync(path.join(dir, 'kiroproof.config.json'), '{ broken');
+    fs.writeFileSync(path.join(dir, 'truespec.config.json'), '{ broken');
     expect(loadProject(dir).issues[0]!.message).toMatch(/Invalid JSON/);
   });
 });
@@ -63,7 +63,7 @@ describe('run storage', () => {
   it('lists corrupted runs without crashing and skips them for "latest"', () => {
     const dir = tmpDir();
     writeRun(dir, 'RUN-20261201-000000-aaaa', 'failed');
-    const bad = path.join(dir, '.kiroproof', 'runs', 'RUN-20261201-000100-bbbb');
+    const bad = path.join(dir, '.truespec', 'runs', 'RUN-20261201-000100-bbbb');
     fs.mkdirSync(bad, { recursive: true });
     fs.writeFileSync(path.join(bad, 'report.json'), '{ truncated');
     const runs = listRuns(dir);
@@ -83,7 +83,7 @@ describe('run storage', () => {
 describe('acceptance criteria links', () => {
   it('warns when a test points at a criterion the requirement does not have', () => {
     const dir = tmpDir();
-    fs.writeFileSync(path.join(dir, 'kiroproof.config.json'), JSON.stringify({
+    fs.writeFileSync(path.join(dir, 'truespec.config.json'), JSON.stringify({
       name: 'Criteria', baseURL: 'http://localhost:5000',
       requirements: [{ id: 'REQ-001', title: 'Login', acceptanceCriteria: ['shows an error for a wrong password'], tests: [
         { id: 'TEST-001', name: 'wrong password', criteria: [1, 3], steps: [{ action: 'navigate', path: '/' }] },
@@ -112,7 +112,7 @@ describe('requirement source discovery', () => {
 
 describe('verification records', () => {
   it('detects edits to report.json after the run finished', async () => {
-    const { reportIntegrity, sha256File } = await import('@kiroproof/core');
+    const { reportIntegrity, sha256File } = await import('@truespec/core');
     const dir = tmpDir('kp-integrity-');
     const file = path.join(dir, 'report.json');
     fs.writeFileSync(file, '{"status":"failed"}');
@@ -124,7 +124,7 @@ describe('verification records', () => {
   });
 
   it('records no git source outside a repository, and commit/branch inside one', async () => {
-    const { gitSource } = await import('@kiroproof/core');
+    const { gitSource } = await import('@truespec/core');
     expect(gitSource(tmpDir('kp-nogit-'))).toBeUndefined();
     const here = gitSource(process.cwd());
     if (here) {

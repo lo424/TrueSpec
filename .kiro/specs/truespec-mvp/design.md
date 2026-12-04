@@ -1,21 +1,21 @@
-# Design Document — KiroProof MVP
+# Design Document — TrueSpec MVP
 
 ## Overview
 
 ```
- requirements.md / JSON / kiroproof.config.json
+ requirements.md / JSON / truespec.config.json
                 │
-        @kiroproof/core  ── schema (Zod), requirement parsers, ambiguity checks,
+        @truespec/core  ── schema (Zod), requirement parsers, ambiguity checks,
                 │           path safety, redaction, run storage, comparison, registry
                 ▼
- @kiroproof/verification-engine ── Playwright (Chromium) runner, step executor,
+ @truespec/verification-engine ── Playwright (Chromium) runner, step executor,
                 │                  evidence capture, events, cancellation, retries
                 ▼
- @kiroproof/report-generator ── self-contained report.html
+ @truespec/report-generator ── self-contained report.html
                 │
    ┌────────────┼──────────────────────────┐
    ▼            ▼                          ▼
- kiroproof   @kiroproof/server          @kiroproof/mcp-server
+ truespec   @truespec/server          @truespec/mcp-server
  (CLI)       Fastify on 127.0.0.1       stdio MCP server for Kiro
              + SSE + dashboard static
                  ▲
@@ -39,14 +39,14 @@ so a run started from Kiro appears in the dashboard history and vice versa. (Sat
 
 ## Data model
 
-### Configuration (`kiroproof.config.json`)
+### Configuration (`truespec.config.json`)
 
 `version`, `name`, `baseURL`, optional `allowedOrigins`, `requirementSources[]`, `browser`, `timeouts`,
 `evidence` (`screenshots`, `trace`, `retainRuns`), `retries`, `accessibility`, `requirements[]`.
 Each requirement holds `tests[]`, each test holds declarative `steps[]` (a Zod discriminated union on
 `action`). Targets are either a Playwright selector string or a structured locator
 (`{ role, name }`, `{ label }`, `{ testId }`, `{ text }`, `{ placeholder }`) — structured locators are preferred.
-Fill values may be `{ "env": "KIROPROOF_…" }`; only `KIROPROOF_`-prefixed variables are readable and the
+Fill values may be `{ "env": "TRUESPEC_…" }`; only `TRUESPEC_`-prefixed variables are readable and the
 value is always redacted.
 
 ### Run report (`report.json`)
@@ -69,10 +69,10 @@ executed test failed/errored) · `verified` (all its tests executed and passed).
 ## Storage
 
 ```
-<project>/.kiroproof/
+<project>/.truespec/
   runs/RUN-YYYYMMDD-HHMMSS-xxxx/  report.json  summary.json  report.html  screenshots/ traces/ logs/
   repairs.json                     agent-recorded repair attempts
-~/.kiroproof/ (or $KIROPROOF_HOME)
+~/.truespec/ (or $TRUESPEC_HOME)
   state.json                       approved projects, active project, preferences
   mcp-activity.json                last MCP tool calls (used for honest connection status)
 ```
@@ -107,7 +107,7 @@ from the next run that executed that test (`verified-passing`, `still-failing`, 
 
 ## Error handling
 
-Errors are `KiroProofError { code, message, hint }`. The CLI prints `message` and `hint`; the API returns
+Errors are `TrueSpecError { code, message, hint }`. The CLI prints `message` and `hint`; the API returns
 `{ error: { code, message, hint } }`; MCP returns `isError: true` with the same JSON. Stack traces go to
 `logs/run.log` only.
 

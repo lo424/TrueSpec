@@ -2,7 +2,7 @@ import { reportIntegrity } from './provenance.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { KiroProofError } from './errors.js';
+import { TrueSpecError } from './errors.js';
 import { readJsonSafe } from './fsutil.js';
 import { assertRunId, resolveInside, RUN_ID_PATTERN } from './paths.js';
 import { DATA_DIR } from './project.js';
@@ -74,11 +74,11 @@ export function readReport(projectDir: string, runId: string): RunReport {
   const file = path.join(runDir(projectDir, runId), 'report.json');
   const r = readJsonSafe<RunReport>(file);
   if (!r.ok) {
-    if (r.reason === 'missing') throw new KiroProofError('RUN_NOT_FOUND', `Run ${runId} was not found`, 'List runs with "kiroproof history".');
-    throw new KiroProofError('REPORT_CORRUPTED', `Report for ${runId} is corrupted`, 'Delete the run or re-run verification.', r.message);
+    if (r.reason === 'missing') throw new TrueSpecError('RUN_NOT_FOUND', `Run ${runId} was not found`, 'List runs with "truespec history".');
+    throw new TrueSpecError('REPORT_CORRUPTED', `Report for ${runId} is corrupted`, 'Delete the run or re-run verification.', r.message);
   }
   if (!r.value || r.value.runId !== runId || !Array.isArray(r.value.tests)) {
-    throw new KiroProofError('REPORT_CORRUPTED', `Report for ${runId} has an unexpected shape`);
+    throw new TrueSpecError('REPORT_CORRUPTED', `Report for ${runId} has an unexpected shape`);
   }
   return r.value;
 }
@@ -98,7 +98,7 @@ export function latestReport(projectDir: string): RunReport | null {
 
 export function findTest(report: RunReport, testId: string): TestResult {
   const t = report.tests.find((x) => x.id === testId);
-  if (!t) throw new KiroProofError('TEST_NOT_FOUND', `Test ${testId} is not part of run ${report.runId}`, `Tests in this run: ${report.tests.map((x) => x.id).join(', ')}`);
+  if (!t) throw new TrueSpecError('TEST_NOT_FOUND', `Test ${testId} is not part of run ${report.runId}`, `Tests in this run: ${report.tests.map((x) => x.id).join(', ')}`);
   return t;
 }
 
@@ -107,20 +107,20 @@ export function evidencePath(projectDir: string, runId: string, relative: string
   const dir = runDir(projectDir, runId);
   const file = resolveInside(dir, relative);
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
-    throw new KiroProofError('RUN_NOT_FOUND', `Evidence file not found: ${relative}`, 'It may have been removed by retention cleanup.');
+    throw new TrueSpecError('RUN_NOT_FOUND', `Evidence file not found: ${relative}`, 'It may have been removed by retention cleanup.');
   }
   return file;
 }
 
 export function deleteRun(projectDir: string, runId: string): void {
   const dir = runDir(projectDir, runId);
-  if (!fs.existsSync(dir)) throw new KiroProofError('RUN_NOT_FOUND', `Run ${runId} was not found`);
+  if (!fs.existsSync(dir)) throw new TrueSpecError('RUN_NOT_FOUND', `Run ${runId} was not found`);
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
 /** Keeps the newest `keep` runs and deletes the rest. Returns deleted run IDs. */
 export function applyRetention(projectDir: string, keep: number): string[] {
-  if (!Number.isInteger(keep) || keep < 1) throw new KiroProofError('INVALID_INPUT', 'keep must be a positive integer');
+  if (!Number.isInteger(keep) || keep < 1) throw new TrueSpecError('INVALID_INPUT', 'keep must be a positive integer');
   const ids = listRunIds(projectDir);
   const remove = ids.slice(keep);
   for (const id of remove) fs.rmSync(runDir(projectDir, id), { recursive: true, force: true });

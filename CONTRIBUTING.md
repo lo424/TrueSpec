@@ -1,4 +1,4 @@
-# Contributing to KiroProof
+# Contributing to TrueSpec
 
 ## Setup
 
@@ -17,11 +17,11 @@ npm run build
 | `packages/report-generator` | Self-contained HTML report |
 | `packages/server` | Fastify API + SSE + static dashboard |
 | `packages/mcp-server` | MCP tools over stdio |
-| `packages/cli` | `kiroproof` binary |
+| `packages/cli` | `truespec` binary |
 | `apps/dashboard` | React UI |
 | `examples/student-dashboard` | Demo app + intentionally broken variant |
 | `tests/{unit,integration,e2e}` | Vitest and Playwright Test suites |
-| `.kiro/` | Kiro specs, steering, hooks and agents used to develop KiroProof |
+| `.kiro/` | Kiro specs, steering, hooks and agents used to develop TrueSpec |
 
 ## Development loop
 
@@ -38,7 +38,7 @@ npm run typecheck && npm run lint && npm test && npm run build && npm run test:e
 
 ## Standards
 
-Follow `.kiro/steering/` — in short: TypeScript strict, ESM, `KiroProofError(code, message, hint)` for expected failures, every new input surface gets a security test, and never weaken an assertion to get green. Status must never be inferred: skipped and not-run are never passed.
+Follow `.kiro/steering/` — in short: TypeScript strict, ESM, `TrueSpecError(code, message, hint)` for expected failures, every new input surface gets a security test, and never weaken an assertion to get green. Status must never be inferred: skipped and not-run are never passed.
 
 ## Pull requests
 
