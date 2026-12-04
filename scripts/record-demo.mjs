@@ -187,6 +187,48 @@ if (scene === 'problem') {
     const ex = st.projects.find((p) => /student-dashboard[\\/]*$/.test(p.path));
     if (ex) await fetch(`/api/projects/${ex.id}/activate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
   });
+} else if (scene === 'game') {
+  // The same drag gesture TrueSpec uses in its Halfsies test, performed visibly on the real game.
+  await page.goto('http://localhost:4500/');
+  await pause(1500);
+  await click(page.getByRole('tab', { name: 'Halves' }));
+  await pause(800);
+  const cv = page.locator('#cv');
+  const box = await cv.boundingBox();
+  await page.mouse.move(box.x + box.width * 0.05, box.y + box.height * 0.5, { steps: 10 });
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.95, box.y + box.height * 0.5, { steps: 45 });
+  await page.mouse.up();
+  await pause(1200);
+  await click(page.getByRole('button', { name: 'Slice', exact: true }));
+  await page.locator('#result').waitFor({ timeout: 10_000 });
+  await pause(3000);
+} else if (scene === 'extras') {
+  // Requirement detail (testability, criteria, linked tests), then the audit log.
+  await openExampleProject();
+  await page.goto(`${DASH}/requirements?req=REQ-008`);
+  await page.getByText('Testability').first().waitFor({ timeout: 15_000 });
+  await pause(2200);
+  await scroll(500);
+  await pause(1800);
+  await page.keyboard.press('Escape');
+  await pause(500);
+  await click(nav('Settings'));
+  await pause(800);
+  const audit = page.getByText('Audit log').first();
+  await moveTo(audit);
+  await scroll(500);
+  await pause(2500);
+} else if (scene === 'report') {
+  // The self-contained HTML report of a stored run (run ID passed in), as a judge would open it.
+  await openExampleProject();
+  const id = await page.evaluate(async () => (await fetch('/api/state').then((r) => r.json())).activeProjectId);
+  await page.goto(`${DASH}/api/projects/${id}/runs/${process.argv[3]}/files/report.html`);
+  await pause(2000);
+  for (let i = 0; i < 6; i++) {
+    await scroll(450);
+    await pause(900);
+  }
 } else {
   console.error('scene must be one of: problem | verify | proof');
   process.exit(2);
