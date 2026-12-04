@@ -1,3 +1,4 @@
+/* global window -- runs inside the page */
 import { chromium } from 'playwright';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';

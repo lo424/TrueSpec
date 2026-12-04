@@ -670,6 +670,160 @@
               "checked": true
             }
           ]
+        },
+        {
+          "id": "REQ-006-AI-1",
+          "name": "Newly created assignment persists after page reload",
+          "expected": "The newly created assignment remains listed after the page is reloaded.",
+          "tags": [
+            "ai-draft"
+          ],
+          "skip": "AI draft (gemini-4-hydrogen) — review the steps, then remove \"skip\". Not counted until reviewed.",
+          "criteria": [
+            1
+          ],
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "clearStorage"
+            },
+            {
+              "action": "reload"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Persist Assignment 1"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "Biology"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2030-05-14"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "expectVisible",
+              "target": {
+                "text": "Persist Assignment 1"
+              }
+            },
+            {
+              "action": "reload"
+            },
+            {
+              "action": "expectVisible",
+              "target": {
+                "text": "Persist Assignment 1"
+              }
+            }
+          ]
+        },
+        {
+          "id": "REQ-006-AI-2",
+          "name": "Completed assignment state persists after page reload",
+          "expected": "An assignment marked complete remains shown as completed after the page is reloaded.",
+          "tags": [
+            "ai-draft"
+          ],
+          "skip": "AI draft (gemini-4-hydrogen) — review the steps, then remove \"skip\". Not counted until reviewed.",
+          "criteria": [
+            2
+          ],
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "clearStorage"
+            },
+            {
+              "action": "reload"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Completed Assignment 1"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "Biology"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2030-05-14"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "expectVisible",
+              "target": {
+                "text": "Completed Assignment 1"
+              }
+            },
+            {
+              "action": "check",
+              "target": "input[type='checkbox']"
+            },
+            {
+              "action": "expectChecked",
+              "target": "input[type='checkbox']",
+              "checked": true
+            },
+            {
+              "action": "reload"
+            },
+            {
+              "action": "expectVisible",
+              "target": {
+                "text": "Completed Assignment 1"
+              }
+            },
+            {
+              "action": "expectChecked",
+              "target": "input[type='checkbox']",
+              "checked": true
+            }
+          ]
         }
       ]
     },
