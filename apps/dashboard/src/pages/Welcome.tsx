@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, FileCheck2, FlaskConical, FolderOpen, PlayCircle, Repeat, ScanSearch, ShieldCheck, Wrench } from 'lucide-react';
+import { ArrowRight, FileCheck2, FlaskConical, FolderOpen, GitBranch, PlayCircle, Repeat, ScanSearch, ShieldCheck, Wrench } from 'lucide-react';
 import { useProject } from '../lib/project';
 import { Button, Field, inputCls, Modal } from '../components/ui';
 
@@ -16,6 +16,7 @@ function PathForm({ onDone, autoFocus }: { onDone?: () => void; autoFocus?: bool
   const { addProject } = useProject();
   const [path, setPath] = useState('');
   const [busy, setBusy] = useState(false);
+  const isGitHub = /^https:\/\/(www\.)?github\.com\//i.test(path.trim());
   return (
     <form
       className="space-y-3"
@@ -28,10 +29,13 @@ function PathForm({ onDone, autoFocus }: { onDone?: () => void; autoFocus?: bool
         if (ok) onDone?.();
       }}
     >
-      <Field label="Project folder" hint="Absolute path to your app's folder, e.g. C:\code\my-app or ~/code/my-app. KiroProof only reads folders you approve here.">
-        {(id) => <input id={id} className={inputCls + ' font-mono text-[12.5px]'} value={path} onChange={(e) => setPath(e.target.value)} placeholder="/path/to/your/project" autoFocus={autoFocus} spellCheck={false} />}
+      <Field label="Project folder or GitHub link" hint="A local folder (C:\code\my-app, ~/code/my-app) or a public repository link (https://github.com/owner/repo, optionally /tree/branch). Links are shallow-cloned into KiroProof's own folder; KiroProof only reads projects you approve here.">
+        {(id) => <input id={id} className={inputCls + ' font-mono text-[12.5px]'} value={path} onChange={(e) => setPath(e.target.value)} placeholder="/path/to/project  or  https://github.com/owner/repo" autoFocus={autoFocus} spellCheck={false} />}
       </Field>
-      <Button type="submit" variant="primary" loading={busy} disabled={!path.trim()} icon={<FolderOpen className="size-4" aria-hidden />}>Open project</Button>
+      <div className="flex items-center gap-3">
+        <Button type="submit" variant="primary" loading={busy} disabled={!path.trim()} icon={isGitHub ? <GitBranch className="size-4" aria-hidden /> : <FolderOpen className="size-4" aria-hidden />}>{isGitHub ? 'Clone and open' : 'Open project'}</Button>
+        {busy && isGitHub && <span className="text-[12.5px] text-muted">Cloning from GitHub… this can take a little while.</span>}
+      </div>
     </form>
   );
 }

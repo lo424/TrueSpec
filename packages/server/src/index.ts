@@ -16,6 +16,8 @@ import {
   categorySchema,
   compareRuns,
   criteriaStatus,
+  cloneGitHubRepo,
+  parseGitHubUrl,
   deleteRequirement,
   deleteRun,
   evidenceContentType,
@@ -194,10 +196,16 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
     return updatePreferences(body);
   }));
 
-  app.post('/api/projects', route((req) => {
+  app.post('/api/projects', route(async (req) => {
     const body = parse(z.object({ path: z.string().min(1).max(1000) }), req.body);
-    const dir = body.path.trim();
-    return projectSummary(approveProject(dir, configName(dir)));
+    const input = body.path.trim();
+    // A public GitHub link is cloned into ~/.kiroproof/repos and then opened like any local folder.
+    const gh = parseGitHubUrl(input);
+    if (gh) {
+      const { dir, reused } = await cloneGitHubRepo(gh);
+      return { ...projectSummary(approveProject(dir, configName(dir) ?? `${gh.owner}/${gh.repo}`)), github: { ...gh, reused } };
+    }
+    return projectSummary(approveProject(input, configName(input)));
   }));
 
   app.post('/api/projects/:id/activate', route((req) => {
