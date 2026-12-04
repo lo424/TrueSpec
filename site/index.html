@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrueSpec</title>
+<meta name="description" content="Kiro writes the spec. TrueSpec proves it — real browser evidence for every acceptance criterion, fed back to Kiro over MCP.">
+<style>
+  :root {
+    --bg: #07090A; --bg2: #0B100D; --card: #0F1512; --line: #1F2C24;
+    --text: #E9F3EC; --muted: #9DB0A4; --accent: #B7F34B; --ok: #3DDC97; --bad: #FF5C7A; --warn: #FFB347;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #F6F7F2; --bg2: #EDEFE6; --card: #FFFFFF; --line: #DCE1D3;
+      --text: #121612; --muted: #566056; --accent: #4D7C0F; --ok: #0F7A4F; --bad: #C0263F; --warn: #9A5B00;
+      color-scheme: light;
+    }
+  }
+  :root[data-theme="dark"] { --bg: #07090A; --bg2: #0B100D; --card: #0F1512; --line: #1F2C24; --text: #E9F3EC; --muted: #9DB0A4; --accent: #B7F34B; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+  header { padding: 64px 0 32px; }
+  .tag { display: inline-block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); border: 1px dashed var(--line); border-radius: 999px; padding: 3px 10px; }
+  h1 { font-size: clamp(40px, 7vw, 72px); line-height: 1.02; letter-spacing: -.03em; margin: 16px 0 8px; }
+  h1 span { color: var(--accent); }
+  .lead { font-size: clamp(17px, 2.2vw, 21px); color: var(--muted); max-width: 760px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px; font-weight: 600; text-decoration: none; border: 1px solid var(--line); color: var(--text); background: var(--card); }
+  .btn.primary { background: var(--accent); color: #07090A; border-color: transparent; }
+  .btn:hover { filter: brightness(1.08); }
+  video { width: 100%; border-radius: 14px; border: 1px solid var(--line); background: #000; display: block; }
+  section { padding: 40px 0; border-top: 1px dashed var(--line); }
+  h2 { font-size: 28px; letter-spacing: -.02em; margin: 0 0 8px; }
+  .muted { color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; margin-top: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .card h3 { margin: 0 0 6px; font-size: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; margin-top: 20px; }
+  .shots figure { margin: 0; }
+  .shots img { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  .shots figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .loop { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .loop span { background: var(--bg2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+  .loop span b { color: var(--accent); margin-right: 4px; }
+  pre { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto; font: 14px/1.6 "Cascadia Code", Consolas, monospace; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px dashed var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  footer { padding: 32px 0 48px; color: var(--muted); font-size: 14px; border-top: 1px dashed var(--line); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="tag">Kiroween 2026 · Frankenstein</span>
+      <h1>Kiro writes the spec.<br><span>TrueSpec proves it.</span></h1>
+      <p class="lead">AI agents build features that look finished. TrueSpec turns your Kiro spec into real browser checks, records evidence for every acceptance criterion, and hands it to Kiro over MCP, so a fix only counts when a later run actually passes.</p>
+      <div class="cta">
+        <a class="btn primary" href="report.html">Open a real failing report</a>
+        <a class="btn" href="https://github.com/lo424/TrueSpec">GitHub repository</a>
+        <a class="btn" href="#run">Run it locally</a>
+      </div>
+    </header>
+
+    <video controls preload="metadata" poster="images/overview.png" src="truespec-demo.mp4"></video>
+
+    <section>
+      <h2>The loop</h2>
+      <p class="muted">Every result comes from executing steps in a real browser, never from a model’s opinion.</p>
+      <div class="loop">
+        <span><b>1</b>Kiro spec</span><span><b>2</b>Real browser checks</span><span><b>3</b>Evidence</span><span><b>4</b>Kiro fixes over MCP</span><span><b>5</b>Verified by a later run</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>What it does</h2>
+      <div class="grid">
+        <div class="card"><h3>Is the spec proven?</h3><p>Every acceptance criterion links to the test that checks it. Tests passing ≠ requirements proven: untested criteria show as “Partially verified”.</p></div>
+        <div class="card"><h3>Evidence for every failure</h3><p>Failed step, expected vs actual, screenshots, console and network errors, Playwright trace and reproduction steps.</p></div>
+        <div class="card"><h3>Kiro over MCP</h3><p>Eight tools: run verification, fetch failure evidence (screenshot included), record repairs. A repair is verified only by a later passing run.</p></div>
+        <div class="card"><h3>Are the tests any good?</h3><p>Mutation testing plants small bugs and reports which ones no test catches. It found the missing boundary tests in our own demo.</p></div>
+        <div class="card"><h3>Beyond clicks</h3><p>Visual baselines with diff images, Firefox &amp; WebKit, HTTP API checks, performance budgets, drag gestures for canvas apps.</p></div>
+        <div class="card"><h3>Local-first and honest</h3><p>No account, loopback-only server, secrets redacted. Each run records the git commit it tested and a checksum that reveals later edits to the report.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Screens</h2>
+      <div class="shots">
+        <figure><img src="images/overview.png" alt="Overview: 10 of 10 requirements proven with coverage bar"><figcaption>Overview: one verdict, one coverage bar</figcaption></figure>
+        <figure><img src="images/verification.png" alt="Verification run with a failing test, expected vs actual and steps"><figcaption>Verification: expected vs actual, failed step highlighted</figcaption></figure>
+        <figure><img src="images/criteria.png" alt="Acceptance criteria linked to tests with their status"><figcaption>Acceptance criteria, each with its own evidence</figcaption></figure>
+        <figure><img src="images/history.png" alt="History with run comparison and verified repairs"><figcaption>History: Kiro’s repairs, verified by later runs</figcaption></figure>
+      </div>
+    </section>
+
+    <section>
+      <h2>How we used Kiro</h2>
+      <table>
+        <thead><tr><th>Kiro feature</th><th>What happened</th></tr></thead>
+        <tbody>
+          <tr><td>MCP</td><td>Kiro ran the full repair loop on the broken demo app: verify → fetch evidence ×3 → fix <code>store.js</code> → record repairs → re-verify (8/11 → 11/11), for about 0.74 credits.</td></tr>
+          <tr><td>Spec-driven development</td><td>Kiro generated <code>tasks.md</code> from our requirements and design. Its first draft cited files that didn’t exist; checking it against the code caught that, and Kiro corrected it.</td></tr>
+          <tr><td>Spec tasks</td><td>Kiro executed the property-based testing task (fast-check). Review found one property that could never fail; it was rewritten and checked against a deliberately broken implementation.</td></tr>
+          <tr><td>Hooks &amp; steering</td><td>A post-task hook re-ran the test suite after each task; steering docs carried our architecture, security and testing rules.</td></tr>
+        </tbody>
+      </table>
+      <p class="muted">The initial implementation was written with Claude Code before the Kiro work; the commit history shows which changes Kiro made.</p>
+    </section>
+
+    <section id="run">
+      <h2>Run it locally</h2>
+      <p class="muted">Node.js 20.19+ and Git. TrueSpec is a local tool: it tests apps running on your machine.</p>
+<pre>git clone https://github.com/lo424/TrueSpec.git
+cd TrueSpec
+npm install
+npm run setup      # Chromium for Playwright + build
+npm run demo       # example app on :4400, dashboard on :4317</pre>
+      <p class="muted">Open <code>http://localhost:4317</code> → Open example project → Run verification. Then <code>npm run demo:break</code> and run again to see failures with evidence.</p>
+    </section>
+
+    <footer>
+      TrueSpec · MIT licensed · <a href="https://github.com/lo424/TrueSpec">github.com/lo424/TrueSpec</a> · The sample report is a real run of the intentionally broken demo app.
+    </footer>
+  </div>
+</body>
+</html>
