@@ -68,6 +68,13 @@ const nav = (name) => page.getByRole('navigation', { name: 'Main' }).getByRole('
 
 async function openExampleProject() {
   await page.goto(DASH);
+  // Make sure the example (not another registered project) is the active one.
+  await page.evaluate(async () => {
+    const st = await fetch('/api/state').then((r) => r.json());
+    const ex = st.projects.find((p) => /student-dashboard[\\/]*$/.test(p.path));
+    if (ex && st.activeProjectId !== ex.id) await fetch(`/api/projects/${ex.id}/activate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  });
+  await page.goto(DASH);
   await pause(1200);
   const navVisible = await page.getByRole('navigation', { name: 'Main' }).isVisible().catch(() => false);
   if (!navVisible) {
@@ -98,39 +105,39 @@ if (scene === 'problem') {
   await pause(3000);
 } else if (scene === 'verify') {
   await openExampleProject();
-  await click(nav('Requirements'));
-  await pause(2000);
-  const ambiguous = page.getByRole('row', { name: /REQ-010/ });
-  await moveTo(ambiguous);
-  await pause(2500);
-  await click(nav('Overview'));
-  await click(page.getByRole('button', { name: 'Run verification' }));
-  await page.getByRole('button', { name: 'Run verification' }).waitFor({ timeout: 120_000 });
-  await pause(2500);
-  await click(nav('Verification'));
   await pause(1500);
+  await click(nav('Requirements'));
+  await pause(2200);
+  await click(nav('Traceability'));
+  await pause(1800);
+  await scroll(600);
+  await pause(1800);
+  await click(nav('Overview'));
+  await pause(800);
+  await click(page.getByRole('button', { name: 'Run verification' }).first());
+  await page.waitForURL(/\/verification/, { timeout: 30_000 }).catch(() => {});
+  await page.getByRole('button', { name: 'Run verification' }).waitFor({ timeout: 180_000 });
+  await pause(2500);
   await click(page.getByRole('button', { name: /TEST-007/ }).first());
   await pause(2500);
   await scroll(500);
   await pause(2500);
-  await scroll(500);
+  await scroll(600);
   await pause(2500);
 } else if (scene === 'proof') {
+  // The real before/after of Kiro's repair loop (run IDs passed in), then today's state.
+  const [base, head] = [process.argv[3], process.argv[4]];
   await openExampleProject();
   await pause(2500);
-  await click(nav('History'));
-  await pause(1500);
-  const boxes = page.getByRole('checkbox', { name: /Select RUN-/ });
-  const n = await boxes.count();
-  if (n >= 2) {
-    await click(boxes.nth(0));
-    await click(boxes.nth(1));
-    await click(page.getByRole('button', { name: /Compare selected/ }));
+  if (base && head) {
+    await page.goto(`${DASH}/history?base=${base}&head=${head}`);
+    await page.getByText(/Newly passing/).first().waitFor({ timeout: 15_000 });
+    await pause(3000);
+    const repair = page.getByText(/Repair loop/i).first();
+    await moveTo(repair);
     await pause(3000);
   }
-  const repair = page.getByText(/Repair loop/i).first();
-  if (await repair.isVisible().catch(() => false)) { await moveTo(repair); await scroll(400); await pause(3000); }
-  await click(nav('Requirements'));
+  await click(nav('Traceability'));
   await pause(3000);
 } else {
   console.error('scene must be one of: problem | verify | proof');
