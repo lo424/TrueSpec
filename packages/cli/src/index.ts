@@ -66,7 +66,7 @@ ${bold('Common options')}
       --json           Machine-readable output
   -h, --help           Show help
 
-${bold('verify')}   --test <id> (repeatable)  --label <text>  --headed  --junit <file>
+${bold('verify')}   --test <id>  --requirement <REQ-id>  --tag <tag> (all repeatable)  --label <text>  --headed  --junit <file>
 ${bold('report')}   --run <runId>  --latest  --markdown
 ${bold('init')}     --name <name>  --base-url <url>  --yes
 ${bold('serve')}    --port <n>
@@ -123,8 +123,26 @@ function exitFor(r: RunReport): number {
 }
 
 async function cmdVerify(argv: string[]): Promise<number> {
-  const { values } = parseArgs({ args: argv, options: { project: { type: 'string', short: 'p' }, test: { type: 'string', short: 't', multiple: true }, label: { type: 'string' }, json: { type: 'boolean' }, headed: { type: 'boolean' }, junit: { type: 'string' } } });
+  const { values } = parseArgs({ args: argv, options: { project: { type: 'string', short: 'p' }, test: { type: 'string', short: 't', multiple: true }, requirement: { type: 'string', short: 'r', multiple: true }, tag: { type: 'string', multiple: true }, label: { type: 'string' }, json: { type: 'boolean' }, headed: { type: 'boolean' }, junit: { type: 'string' } } });
   const dir = projectDir(values.project);
+  // --requirement and --tag select tests from the config; combined with --test they add up (union).
+  let testIds = values.test ?? [];
+  if (values.requirement?.length || values.tag?.length) {
+    const p = loadProject(dir);
+    const wantReq = new Set((values.requirement ?? []).flatMap((x) => x.split(',')).map((x) => x.trim().toUpperCase()).filter(Boolean));
+    const wantTag = new Set((values.tag ?? []).flatMap((x) => x.split(',')).map((x) => x.trim().toLowerCase()).filter(Boolean));
+    const unknown = [...wantReq].filter((id) => !p.requirements.some((r) => r.id.toUpperCase() === id));
+    if (unknown.length) {
+      err(red(`Unknown requirement(s): ${unknown.join(', ')}`));
+      return EXIT.usage;
+    }
+    const picked = p.requirements.flatMap((r) => r.tests.filter((t) => wantReq.has(r.id.toUpperCase()) || (t.tags ?? []).some((g) => wantTag.has(g.toLowerCase()))).map((t) => t.id));
+    testIds = [...new Set([...testIds, ...picked])];
+    if (testIds.length === 0) {
+      err(red('No tests match the given --requirement/--tag filters.'));
+      return EXIT.usage;
+    }
+  }
   const controller = new AbortController();
   let interrupted = false;
   process.on('SIGINT', () => {
@@ -136,7 +154,7 @@ async function cmdVerify(argv: string[]): Promise<number> {
   if (!values.json) out(dim(`KiroProof ${KIROPROOF_VERSION} — verifying ${dir}`));
   const report = await runVerification({
     projectDir: dir,
-    ...(values.test?.length ? { testIds: values.test } : {}),
+    ...(testIds.length ? { testIds } : {}),
     ...(values.label ? { label: values.label } : {}),
     ...(values.headed ? { headless: false } : {}),
     trigger: 'cli',

@@ -42,6 +42,7 @@ const base = {
   timeout: z.number().int().min(100).max(120_000).optional(),
 };
 const target = { target: locatorSchema };
+const point = z.strictObject({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
 
 export const stepSchema = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('navigate'), path: z.string().min(1).max(2000), ...base }),
@@ -76,6 +77,44 @@ export const stepSchema = z.discriminatedUnion('action', [
     include: z.string().max(500).optional(),
     ...base,
   }),
+  /** Pointer drag inside an element, e.g. a swipe across a canvas. Points are fractions (0–1) of the element's box. */
+  z.strictObject({ action: z.literal('drag'), ...target, from: point, to: point, steps: z.number().int().min(1).max(100).optional(), ...base }),
+  /** Attribute assertion: present/absent, or equal to a value (e.g. aria-selected="true", disabled). */
+  z.strictObject({
+    action: z.literal('expectAttribute'),
+    ...target,
+    name: z.string().regex(/^[A-Za-z][A-Za-z0-9_:.-]{0,60}$/, 'Attribute names contain only letters, digits and - _ : .'),
+    value: z.string().max(2000).optional(),
+    present: z.boolean().optional(),
+    ...base,
+  }),
+  z.strictObject({ action: z.literal('setViewport'), width: z.number().int().min(200).max(4000), height: z.number().int().min(200).max(4000), ...base }),
+  /**
+   * HTTP request to the application under test (same origin as baseURL only; no custom headers, so no credentials
+   * in config). Shares the test's browser cookies, so it sees what the logged-in page would see.
+   */
+  z.strictObject({
+    action: z.literal('request'),
+    method: z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']).default('GET'),
+    path: z.string().regex(/^\/(?!\/)/, 'Request paths must be relative to baseURL and start with a single "/"').max(2000),
+    json: z.unknown().optional(),
+    expectStatus: z.number().int().min(100).max(599).optional(),
+    expectBodyContains: z.string().max(2000).optional(),
+    ...base,
+  }),
+  /** Performance budget for the current page, measured with the browser's own Performance APIs. */
+  z
+    .strictObject({
+      action: z.literal('expectPerformance'),
+      maxLoadMs: z.number().int().min(1).max(120_000).optional(),
+      maxDomContentLoadedMs: z.number().int().min(1).max(120_000).optional(),
+      maxLcpMs: z.number().int().min(1).max(120_000).optional(),
+      maxCls: z.number().min(0).max(10).optional(),
+      ...base,
+    })
+    .refine((s) => s.maxLoadMs !== undefined || s.maxDomContentLoadedMs !== undefined || s.maxLcpMs !== undefined || s.maxCls !== undefined, {
+      message: 'expectPerformance needs at least one of maxLoadMs, maxDomContentLoadedMs, maxLcpMs, maxCls',
+    }),
 ]);
 export type Step = z.infer<typeof stepSchema>;
 export type StepAction = Step['action'];

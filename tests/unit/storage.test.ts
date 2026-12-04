@@ -109,3 +109,27 @@ describe('requirement source discovery', () => {
     expect(findRequirementSources(tmpDir())).toEqual([]);
   });
 });
+
+describe('verification records', () => {
+  it('detects edits to report.json after the run finished', async () => {
+    const { reportIntegrity, sha256File } = await import('@kiroproof/core');
+    const dir = tmpDir('kp-integrity-');
+    const file = path.join(dir, 'report.json');
+    fs.writeFileSync(file, '{"status":"failed"}');
+    const digest = sha256File(file);
+    expect(reportIntegrity(dir, digest)).toBe('intact');
+    expect(reportIntegrity(dir, undefined)).toBe('unrecorded');
+    fs.writeFileSync(file, '{"status":"passed"}');
+    expect(reportIntegrity(dir, digest)).toBe('modified');
+  });
+
+  it('records no git source outside a repository, and commit/branch inside one', async () => {
+    const { gitSource } = await import('@kiroproof/core');
+    expect(gitSource(tmpDir('kp-nogit-'))).toBeUndefined();
+    const here = gitSource(process.cwd());
+    if (here) {
+      expect(here.commit).toMatch(/^[0-9a-f]{40,64}$/);
+      expect(typeof here.dirty).toBe('boolean');
+    }
+  });
+});

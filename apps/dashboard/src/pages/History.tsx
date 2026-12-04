@@ -6,6 +6,7 @@ import { useProject } from '../lib/project';
 import { useAsync } from '../lib/useAsync';
 import { dateTime, duration } from '../lib/format';
 import { Button, Card, ConfirmDialog, EmptyState, ErrorNote, Mono, PageHeader, Spinner, StatusBadge, StatusIcon, useToast } from '../components/ui';
+import { HistoryAnalytics } from '../components/Analytics';
 
 function ChangeList({ title, items, tone }: { title: string; items: RunComparison['unchanged']; tone: string }) {
   return (
@@ -81,6 +82,7 @@ export function HistoryPage() {
         }}>Compare selected ({picked.length}/2)</Button>}
       />
       {base && head && <Comparison base={base} head={head} />}
+      <HistoryAnalytics projectId={projectId} runs={runs} />
       <Card padded={false}>
         {runs.length === 0 ? (
           <EmptyState icon={<HistoryIcon className="size-7" aria-hidden />} title="No runs yet">Runs started from the dashboard, the CLI or Kiro all appear here.</EmptyState>

@@ -168,7 +168,7 @@ Exit codes: `0` passed · `1` tests failed · `2` usage/config error · `3` run 
 
 ## Dashboard
 
-`npm start` (or `kiroproof serve`) serves the dashboard at **http://localhost:4317**, bound to 127.0.0.1 only. Keyboard: `Alt+1…7` switches pages; every control is reachable by Tab; status is always icon + text.
+`npm start` (or `kiroproof serve`) serves the dashboard at **http://localhost:4317**, bound to 127.0.0.1 only. Keyboard: `Alt+1…8` switches pages; every control is reachable by Tab; status is always icon + text.
 
 ## MCP setup (Kiro)
 

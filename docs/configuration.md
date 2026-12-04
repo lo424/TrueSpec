@@ -61,8 +61,21 @@ Actions (click, fill, …) are strict: if several elements match, the step fails
 | `expectTitle` | `title`, `exact?` |
 | `screenshot` | `name?`, `fullPage?` |
 | `checkAccessibility` | `failOn?` (default `["serious","critical"]`), `include?` selector |
+| `drag` | `target`, `from: {x, y}`, `to: {x, y}` (fractions 0–1 of the element's box), `steps?` — pointer drag, e.g. a swipe across a canvas |
+| `expectAttribute` | `target`, `name`, then `value` (exact) or `present: true/false` — e.g. `aria-selected="true"`, `disabled` absent |
+| `setViewport` | `width`, `height` — responsive layouts (applies to the rest of the test) |
+| `request` | `method` (GET default, POST/PUT/PATCH/DELETE), `path` (must start with `/`; same origin as `baseURL`), `json?`, `expectStatus?` (default any 2xx), `expectBodyContains?` |
+| `expectPerformance` | at least one of `maxLoadMs`, `maxDomContentLoadedMs`, `maxLcpMs`, `maxCls` — measured with the browser's Performance APIs on the current page |
 
-Every step accepts `description` and `timeout`.
+Every step accepts `description` and `timeout`. A step's `timeout` doubles as a time budget: `{ "action": "expectVisible", "target": { "text": "Saved" }, "timeout": 500 }` fails if the text takes longer than 500 ms.
+
+**Security notes.** `request` cannot set headers (so no credentials in config) and cannot leave the application's origin; it reuses the test's browser cookies. `expectPerformance` and the automatic per-test performance readings run a fixed measurement script — never code from the config.
+
+### Performance readings
+Every test result records the browser's own readings for the page it ended on: load and DOMContentLoaded times, Largest Contentful Paint, Cumulative Layout Shift, transferred bytes and request count. Metrics the browser didn't report stay empty rather than being estimated. Local timings vary between runs; use `expectPerformance` to enforce a budget.
+
+### Verification records
+Each run stores the git commit and branch of the project (and whether the working tree had uncommitted changes), the KiroProof/Node/browser versions, the config hash, and a SHA-256 of `report.json` in `summary.json`. The dashboard shows whether a report still matches its fingerprint. This is a checksum that detects edits, not a cryptographic signature.
 
 ## Importing requirements
 - **KiroProof Markdown**: `## REQ-001: Title`, optional `- Category: persistence`, `- Priority: high`, and `### Acceptance criteria` bullets.

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Download, Image as ImageIcon, Info, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Gauge, Image as ImageIcon, Info, RotateCcw } from 'lucide-react';
 import { api, type Evidence, type TestResult } from '../lib/api';
 import { duration } from '../lib/format';
 import { useProject } from '../lib/project';
@@ -149,6 +149,25 @@ export function TestDetail({ test, runId, showRequirementLink = true }: { test: 
           {test.accessibility.violations.length === 0 ? <p className="text-[12.5px] text-muted">No automated violations found. This is not a full accessibility audit.</p> : (
             <ul className="text-[12.5px] space-y-1">{test.accessibility.violations.map((v) => <li key={v.id}><span className={v.impact === 'critical' || v.impact === 'serious' ? 'text-bad' : 'text-warn'}>{v.impact}</span> {v.help} <span className="text-muted">({v.nodes} node{v.nodes === 1 ? '' : 's'})</span></li>)}</ul>
           )}
+        </div>
+      )}
+
+      {test.performance && (
+        <div>
+          <h4 className="text-[12px] uppercase tracking-wider text-muted mb-1.5 flex items-center gap-1"><Gauge className="size-3" aria-hidden />Page performance (measured by the browser)</h4>
+          <dl className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-[12px]">
+            {([
+              ['Load', test.performance.loadMs, 'ms'],
+              ['DOM ready', test.performance.domContentLoadedMs, 'ms'],
+              ['LCP', test.performance.lcpMs, 'ms'],
+              ['CLS', test.performance.cls, ''],
+              ['Transferred', test.performance.transferBytes !== undefined ? Math.round(test.performance.transferBytes / 1024) : undefined, 'KB'],
+              ['Requests', test.performance.resources, ''],
+            ] as const).map(([k, v, u]) => (
+              <div key={k} className="rounded-lg bg-bg2 px-2.5 py-1.5"><dt className="text-muted text-[11px]">{k}</dt><dd className="font-mono tabular-nums">{v === undefined ? '—' : `${v}${u ? ` ${u}` : ''}`}</dd></div>
+            ))}
+          </dl>
+          <p className="text-[11.5px] text-muted mt-1">For <Mono>{test.performance.url}</Mono> at the end of the test. Local timings vary between runs; use an <Mono>expectPerformance</Mono> step to enforce a budget.</p>
         </div>
       )}
 

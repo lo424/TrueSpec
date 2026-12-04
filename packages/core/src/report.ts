@@ -91,6 +91,8 @@ export interface TestResult {
   console: ConsoleEntry[];
   network: NetworkFailure[];
   accessibility?: { violations: A11yViolation[]; failOn: string[] };
+  /** Browser Performance API readings for the last page the test was on (absent if no http page was loaded). */
+  performance?: PerformanceMetrics;
   reproduction: string[];
   /** Plain-language statement of what this test does and does not prove. */
   scope: string;
@@ -167,6 +169,8 @@ export interface RunReport {
   requirements: RequirementResult[];
   tests: TestResult[];
   previousRunId?: string;
+  /** Git commit/branch of the project when the run started (absent outside a git repository). */
+  source?: { commit: string; branch: string; dirty: boolean };
 }
 
 /** Compact form stored in summary.json and returned by history listings. */
@@ -185,6 +189,11 @@ export interface RunSummaryRecord {
   failedTests: string[];
   runError?: RunError;
   corrupted?: boolean;
+  /** SHA-256 of report.json at the moment the run finished. */
+  reportSha256?: string;
+  /** Computed when listing: whether report.json still matches reportSha256. */
+  integrity?: 'intact' | 'modified' | 'unrecorded';
+  source?: RunReport['source'];
 }
 
 export function toSummaryRecord(r: RunReport): RunSummaryRecord {
@@ -202,5 +211,23 @@ export function toSummaryRecord(r: RunReport): RunSummaryRecord {
     failedRequirements: r.requirements.filter((q) => q.status === 'failed').map((q) => q.id),
     failedTests: r.tests.filter((t) => t.status === 'failed' || t.status === 'error').map((t) => t.id),
     ...(r.runError ? { runError: r.runError } : {}),
+    ...(r.source ? { source: r.source } : {}),
   };
+}
+
+/** Measured by the browser (Navigation Timing, largest-contentful-paint and layout-shift entries). */
+export interface PerformanceMetrics {
+  url: string;
+  /** navigation start → load event end */
+  loadMs?: number;
+  /** navigation start → DOMContentLoaded event end */
+  domContentLoadedMs?: number;
+  /** Largest Contentful Paint, if the browser reported one */
+  lcpMs?: number;
+  /** Cumulative Layout Shift (sum of shifts without recent input) */
+  cls?: number;
+  /** Total transferred bytes of the navigation document plus resources the page reported */
+  transferBytes?: number;
+  /** Number of resource requests the page reported */
+  resources?: number;
 }

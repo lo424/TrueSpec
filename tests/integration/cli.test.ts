@@ -44,6 +44,17 @@ describe('kiroproof CLI', () => {
     expect(rep.trigger).toBe('cli');
   });
 
+  it('verify --requirement selects the tests of that requirement; unknown IDs exit 2', () => {
+    const r = run(['verify', '-p', dir, '--requirement', 'REQ-010', '--json']);
+    expect(r.status).toBe(0);
+    const j = JSON.parse(r.stdout);
+    expect(j.tests.map((t: { id: string }) => t.id).sort()).toEqual(['TEST-013', 'TEST-014', 'TEST-015']);
+    const bad = run(['verify', '-p', dir, '--requirement', 'REQ-999']);
+    expect(bad.status).toBe(2);
+    expect(bad.stderr).toContain('Unknown requirement(s): REQ-999');
+    expect(run(['verify', '-p', dir, '--tag', 'no-such-tag']).status).toBe(2);
+  });
+
   it('report, requirements, history and compare read stored runs', () => {
     expect(run(['report', '-p', dir]).stdout).toContain('Overall result');
     const reqs = JSON.parse(run(['requirements', '-p', dir, '--json']).stdout);

@@ -1,3 +1,4 @@
+import { reportIntegrity } from './provenance.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -43,7 +44,7 @@ export function listRuns(projectDir: string, limit = 200): RunSummaryRecord[] {
     const dir = runDir(projectDir, id);
     const s = readJsonSafe<RunSummaryRecord>(path.join(dir, 'summary.json'));
     if (s.ok && s.value && s.value.runId === id) {
-      out.push(s.value);
+      out.push({ ...s.value, integrity: reportIntegrity(dir, s.value.reportSha256) });
       continue;
     }
     const r = readJsonSafe<RunReport>(path.join(dir, 'report.json'));

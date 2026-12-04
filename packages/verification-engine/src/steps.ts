@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { BrowserContext, Locator as PwLocator, Page } from 'playwright';
-import { SECRET_MASK, type A11yViolation, type FailureInfo, type Step, type StepValue } from '@kiroproof/core';
+import { SECRET_MASK, redact, redactUrl, type A11yViolation, type FailureInfo, type PerformanceMetrics, type Step, type StepValue } from '@kiroproof/core';
 import { describeLocator, looksSensitive, toLocator } from './locator.js';
 
 /** A step failure with enough information to explain it to a human or an agent. */
@@ -25,6 +25,7 @@ export interface StepContext {
   signal?: AbortSignal;
   takeScreenshot: (name: string, description: string, fullPage?: boolean) => Promise<void>;
   recordA11y: (violations: A11yViolation[], failOn: string[]) => Promise<void>;
+  recordPerformance: (m: PerformanceMetrics) => Promise<void>;
 }
 
 const q = (s: string) => `"${s.length > 80 ? s.slice(0, 77) + '…' : s}"`;
@@ -59,7 +60,55 @@ export function describeStep(step: Step): string {
     case 'expectTitle': return `expect page title ${step.exact ? 'to be' : 'to contain'} ${q(step.title)}`;
     case 'screenshot': return `capture screenshot${step.name ? ` "${step.name}"` : ''}`;
     case 'checkAccessibility': return `run axe-core accessibility scan (fail on ${(step.failOn ?? ['serious', 'critical']).join(', ')})`;
+    case 'drag': return `drag across ${t} from (${pct(step.from.x)}, ${pct(step.from.y)}) to (${pct(step.to.x)}, ${pct(step.to.y)})`;
+    case 'expectAttribute':
+      return step.value !== undefined ? `expect ${t} attribute ${step.name}=${q(step.value)}` : `expect ${t} ${step.present === false ? 'not ' : ''}to have attribute ${step.name}`;
+    case 'setViewport': return `set viewport to ${step.width}×${step.height}`;
+    case 'request': return `${step.method} ${step.path}${step.expectStatus ? ` → expect HTTP ${step.expectStatus}` : ' → expect 2xx'}${step.expectBodyContains ? ` containing ${q(step.expectBodyContains)}` : ''}`;
+    case 'expectPerformance':
+      return `expect performance: ${[
+        step.maxLoadMs !== undefined && `load ≤ ${step.maxLoadMs} ms`,
+        step.maxDomContentLoadedMs !== undefined && `DOMContentLoaded ≤ ${step.maxDomContentLoadedMs} ms`,
+        step.maxLcpMs !== undefined && `LCP ≤ ${step.maxLcpMs} ms`,
+        step.maxCls !== undefined && `CLS ≤ ${step.maxCls}`,
+      ].filter(Boolean).join(', ')}`;
   }
+}
+
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+
+/** Runs in the page. Kept as a fixed string (no user input) because this package does not compile against DOM types. */
+const PERF_SNIPPET = `(async () => {
+  const nav = performance.getEntriesByType('navigation')[0];
+  let lcp, cls = 0, clsSupported = false;
+  try { new PerformanceObserver((l) => { const e = l.getEntries(); if (e.length) lcp = e[e.length - 1].startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch (e) {}
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); clsSupported = true; } catch (e) {}
+  await new Promise((r) => setTimeout(r, 60));
+  const res = performance.getEntriesByType('resource');
+  const bytes = (nav ? nav.transferSize || 0 : 0) + res.reduce((n, r) => n + (r.transferSize || 0), 0);
+  return {
+    loadMs: nav && nav.loadEventEnd > 0 ? Math.round(nav.loadEventEnd) : undefined,
+    domContentLoadedMs: nav && nav.domContentLoadedEventEnd > 0 ? Math.round(nav.domContentLoadedEventEnd) : undefined,
+    lcpMs: lcp !== undefined ? Math.round(lcp) : undefined,
+    cls: clsSupported ? Math.round(cls * 1000) / 1000 : undefined,
+    transferBytes: bytes || undefined,
+    resources: res.length,
+  };
+})()`;
+
+
+/**
+ * Reads the browser's own performance entries for the current page. Fixed, KiroProof-owned snippet — never
+ * user-supplied code. Values the browser did not report are left undefined rather than guessed.
+ */
+export async function measurePerformance(page: Page): Promise<PerformanceMetrics | undefined> {
+  const url = page.url();
+  if (!/^https?:/.test(url)) return undefined;
+  const m = (await page.evaluate(PERF_SNIPPET).catch(() => null)) as Partial<Record<'loadMs' | 'domContentLoadedMs' | 'lcpMs' | 'cls' | 'transferBytes' | 'resources', number>> | null;
+  if (!m) return undefined;
+  const out: PerformanceMetrics = { url: redactUrl(url) };
+  for (const [k, v] of Object.entries(m)) if (v !== undefined) (out as unknown as Record<string, number>)[k] = v;
+  return out;
 }
 
 function resolveValue(v: StepValue): string {
@@ -248,6 +297,72 @@ export async function executeStep(ctx: StepContext, step: Step): Promise<void> {
           `no ${failOn.join('/')} axe-core violations`,
           blocking.map((v) => `${v.id} (${v.impact}, ${v.nodes} node${v.nodes === 1 ? '' : 's'})`).join('; '),
         );
+      }
+      return;
+    }
+    case 'drag': {
+      const el = loc!.first();
+      await el.scrollIntoViewIfNeeded({ timeout });
+      const box = await el.boundingBox({ timeout });
+      if (!box) throw new StepFailure(`${t} has no visible box to drag across`, 'assertion', `${t} visible`, 'not rendered');
+      const at = (p: { x: number; y: number }) => ({ x: box.x + p.x * box.width, y: box.y + p.y * box.height });
+      const a = at(step.from);
+      const b = at(step.to);
+      await page.mouse.move(a.x, a.y);
+      await page.mouse.down();
+      await page.mouse.move(b.x, b.y, { steps: step.steps ?? 20 });
+      await page.mouse.up();
+      return;
+    }
+    case 'expectAttribute': {
+      const wantPresent = step.present !== false;
+      const r = await poll(timeout, async () => {
+        if ((await loc!.count()) === 0) return { ok: false, actual: undefined as string | null | undefined };
+        const v = await loc!.first().getAttribute(step.name).catch(() => null);
+        const ok = step.value !== undefined ? v === step.value : wantPresent ? v !== null : v === null;
+        return { ok, actual: v };
+      }, ctx.signal);
+      if (!r.ok) {
+        const expected = step.value !== undefined ? `${step.name}="${step.value}"` : wantPresent ? `attribute ${step.name} present` : `no ${step.name} attribute`;
+        const actual = r.actual === undefined ? 'no matching element on the page' : r.actual === null ? `no ${step.name} attribute` : `${step.name}="${r.actual.slice(0, 300)}"`;
+        throw new StepFailure(`Attribute check failed on ${t}`, 'assertion', expected, actual);
+      }
+      return;
+    }
+    case 'setViewport':
+      await page.setViewportSize({ width: step.width, height: step.height });
+      return;
+    case 'request': {
+      const url = new URL(step.path, ctx.baseURL);
+      if (url.origin !== new URL(ctx.baseURL).origin) throw new StepFailure(`Requests may only target ${new URL(ctx.baseURL).origin}`, 'internal', 'same origin as baseURL', url.origin);
+      const resp = await ctx.context.request.fetch(url.toString(), {
+        method: step.method,
+        timeout,
+        ...(step.json !== undefined ? { data: step.json as object } : {}),
+        failOnStatusCode: false,
+      });
+      const status = resp.status();
+      const okStatus = step.expectStatus !== undefined ? status === step.expectStatus : status >= 200 && status < 300;
+      const body = step.expectBodyContains !== undefined ? await resp.text().catch(() => '') : '';
+      if (!okStatus) throw new StepFailure(`${step.method} ${step.path} returned HTTP ${status}`, 'assertion', step.expectStatus !== undefined ? `HTTP ${step.expectStatus}` : 'HTTP 2xx', `HTTP ${status}`);
+      if (step.expectBodyContains !== undefined && !body.includes(step.expectBodyContains)) {
+        throw new StepFailure(`Response body of ${step.method} ${step.path} did not contain the expected text`, 'assertion', `body containing "${step.expectBodyContains}"`, `"${redact(body.slice(0, 300))}"`);
+      }
+      return;
+    }
+    case 'expectPerformance': {
+      const m = await measurePerformance(page);
+      if (m) await ctx.recordPerformance(m);
+      const checks: [string, number | undefined, number | undefined, string][] = [
+        ['load', step.maxLoadMs, m?.loadMs, ' ms'],
+        ['DOMContentLoaded', step.maxDomContentLoadedMs, m?.domContentLoadedMs, ' ms'],
+        ['LCP', step.maxLcpMs, m?.lcpMs, ' ms'],
+        ['CLS', step.maxCls, m?.cls, ''],
+      ];
+      for (const [name, max, actual, unit] of checks) {
+        if (max === undefined) continue;
+        if (actual === undefined) throw new StepFailure(`The browser did not report ${name} for this page`, 'assertion', `${name} ≤ ${max}${unit}`, 'not measured (load a page first; some metrics need visible content)');
+        if (actual > max) throw new StepFailure(`${name} exceeded its budget`, 'assertion', `${name} ≤ ${max}${unit}`, `${name} = ${actual}${unit}`);
       }
       return;
     }

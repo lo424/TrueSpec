@@ -30,3 +30,11 @@ Inside this repository: `npm run kiroproof -- <command>` (or `node packages/cli/
   run: npx kiroproof report --latest --markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 Skipped and not-run tests are written as `<skipped>` in the JUnit XML, never as passing. This repository's own workflow ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) does exactly this. It also checks that the intentionally broken example fails on exactly `TEST-003`, `TEST-007` and `TEST-008`.
+
+### Selecting tests
+```bash
+kiroproof verify --test TEST-007                 # one test (repeatable)
+kiroproof verify --requirement REQ-010           # every test of a requirement (repeatable, or comma-separated)
+kiroproof verify --tag smoke                     # tests whose "tags" include smoke
+```
+Filters combine as a union. An unknown requirement ID, or filters that match no tests, exit with code 2.

@@ -123,7 +123,7 @@ test('keyboard navigation and mobile layout', async ({ page }) => {
     await page.getByRole('button', { name: 'Open project' }).click();
   }
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
-  await page.keyboard.press('Alt+3');
+  await page.keyboard.press('Alt+4');
   await expect(page).toHaveURL(/\/verification/);
   await page.setViewportSize({ width: 375, height: 800 });
   await page.getByRole('button', { name: 'Open menu' }).click();

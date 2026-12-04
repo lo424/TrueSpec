@@ -112,4 +112,48 @@ describe('verification engine against the example app', () => {
     const dir = path.join(refDir, '.kiroproof', 'runs', r.runId);
     for (const f of ['report.json', 'report.html', 'logs/run.log']) expect(fs.readFileSync(path.join(dir, f), 'utf8')).not.toContain('super-secret-value-123');
   });
+
+  it('runs attribute, viewport, drag, HTTP and performance steps — and fails them when the expectation is false', async () => {
+    const btn = { role: 'button', name: 'Add assignment' };
+    updateConfig(refDir, (raw) => {
+      const reqs = raw.requirements as { id: string; tests: unknown[] }[];
+      reqs[0]!.tests.push(
+        { id: 'NEW-PASS', name: 'new steps pass', steps: [
+          { action: 'setViewport', width: 390, height: 844 },
+          { action: 'navigate', path: '/' },
+          { action: 'expectAttribute', target: { label: 'Title', exact: true }, name: 'autocomplete', value: 'off' },
+          { action: 'expectAttribute', target: btn, name: 'disabled', present: false },
+          { action: 'drag', target: 'body', from: { x: 0.1, y: 0.1 }, to: { x: 0.9, y: 0.2 } },
+          { action: 'request', path: '/', expectBodyContains: 'Assignments' },
+          { action: 'request', path: '/js/no-such-file.js', expectStatus: 404 },
+          { action: 'expectPerformance', maxLoadMs: 30_000, maxCls: 1 },
+        ] },
+        { id: 'ATTR-FAIL', name: 'attribute mismatch', steps: [{ action: 'navigate', path: '/' }, { action: 'expectAttribute', target: { label: 'Title', exact: true }, name: 'autocomplete', value: 'on', timeout: 300 }] },
+        { id: 'HTTP-FAIL', name: 'wrong status', steps: [{ action: 'request', path: '/js/no-such-file.js' }] },
+        { id: 'PERF-FAIL', name: 'impossible budget', steps: [{ action: 'navigate', path: '/' }, { action: 'expectPerformance', maxLoadMs: 1 }] },
+      );
+    });
+    const r = await runVerification({ projectDir: refDir, testIds: ['NEW-PASS', 'ATTR-FAIL', 'HTTP-FAIL', 'PERF-FAIL'], trigger: 'test' });
+    const t = (id: string) => r.tests.find((x) => x.id === id)!;
+    expect(t('NEW-PASS').failure).toBeUndefined();
+    expect(t('NEW-PASS').status).toBe('passed');
+    expect(t('NEW-PASS').steps.map((s) => s.summary)).toContain('set viewport to 390×844');
+    const perf = t('NEW-PASS').performance!;
+    expect(perf.loadMs).toBeGreaterThan(0);
+    expect(perf.url).toMatch(/^http:\/\/localhost:\d+\/$/);
+    expect(t('ATTR-FAIL').status).toBe('failed');
+    expect(t('ATTR-FAIL').failure).toMatchObject({ expected: 'autocomplete="on"', actual: 'autocomplete="off"' });
+    expect(t('HTTP-FAIL').failure).toMatchObject({ expected: 'HTTP 2xx', actual: 'HTTP 404' });
+    expect(t('PERF-FAIL').status).toBe('failed');
+    expect(t('PERF-FAIL').failure!.expected).toBe('load ≤ 1 ms');
+    expect(t('PERF-FAIL').failure!.actual).toMatch(/^load = \d+ ms$/);
+  });
+
+  it('rejects request steps that leave the application origin', async () => {
+    const { stepSchema } = await import('@kiroproof/core');
+    expect(stepSchema.safeParse({ action: 'request', path: 'https://evil.example/x' }).success).toBe(false);
+    expect(stepSchema.safeParse({ action: 'request', path: '//evil.example/x' }).success).toBe(false);
+    expect(stepSchema.safeParse({ action: 'expectPerformance' }).success).toBe(false);
+    expect(stepSchema.safeParse({ action: 'drag', target: '#cv', from: { x: 2, y: 0 }, to: { x: 1, y: 1 } }).success).toBe(false);
+  });
 });

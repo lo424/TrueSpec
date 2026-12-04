@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronsUpDown, FileSearch, FolderPlus, History, LayoutDashboard, ListChecks, Loader2, Menu, PlayCircle, Plug, Settings, ShieldCheck, X } from 'lucide-react';
+import { ChevronsUpDown, FileSearch, FolderPlus, History, LayoutDashboard, ListChecks, Loader2, Network, Menu, PlayCircle, Plug, Settings, ShieldCheck, X } from 'lucide-react';
 import { useProject } from './lib/project';
 import { Button, cx, ErrorNote, Spinner } from './components/ui';
 import { Welcome, AddProjectDialog } from './pages/Welcome';
 import { Overview } from './pages/Overview';
 import { Requirements } from './pages/Requirements';
+import { Traceability } from './pages/Traceability';
 import { Verification } from './pages/Verification';
 import { EvidencePage } from './pages/Evidence';
 import { HistoryPage } from './pages/History';
@@ -16,6 +17,7 @@ import { SetupProject } from './pages/Setup';
 const NAV = [
   { to: '/', label: 'Overview', Icon: LayoutDashboard },
   { to: '/requirements', label: 'Requirements', Icon: ListChecks },
+  { to: '/traceability', label: 'Traceability', Icon: Network },
   { to: '/verification', label: 'Verification', Icon: PlayCircle },
   { to: '/evidence', label: 'Evidence', Icon: FileSearch },
   { to: '/history', label: 'History', Icon: History },
@@ -139,7 +141,7 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
-      if (e.altKey && /^[1-7]$/.test(e.key)) navigate(NAV[Number(e.key) - 1]!.to);
+      if (e.altKey && /^[1-8]$/.test(e.key)) navigate(NAV[Number(e.key) - 1]!.to);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -164,6 +166,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Overview />} />
         <Route path="/requirements" element={<Requirements />} />
+        <Route path="/traceability" element={<Traceability />} />
         <Route path="/verification" element={<Verification />} />
         <Route path="/evidence" element={<EvidencePage />} />
         <Route path="/history" element={<HistoryPage />} />

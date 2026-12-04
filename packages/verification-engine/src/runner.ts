@@ -19,9 +19,12 @@ import {
   summarizeTests,
   toPosix,
   toSummaryRecord,
+  gitSource,
+  sha256File,
   writeFileAtomic,
   writeJsonAtomic,
   type A11yViolation,
+  type PerformanceMetrics,
   type Attempt,
   type ConsoleEntry,
   type Evidence,
@@ -36,7 +39,7 @@ import {
   type TestResult,
 } from '@kiroproof/core';
 import { renderHtmlReport } from '@kiroproof/report-generator';
-import { StepFailure, describeStep, executeStep, valueIsSecret } from './steps.js';
+import { StepFailure, describeStep, executeStep, measurePerformance, valueIsSecret } from './steps.js';
 
 export type RunEvent =
   | { type: 'run-started'; runId: string; total: number; tests: { id: string; name: string; requirementId: string }[]; startedAt: string }
@@ -147,6 +150,7 @@ export async function runVerification(opts: RunOptions): Promise<RunReport> {
   }
 
   const previousRunId = listRunIds(project.dir)[0];
+  const source = gitSource(project.dir);
   const runId = newRunId();
   opts.onRunId?.(runId);
   const dir = runDirOf(project.dir, runId);
@@ -200,6 +204,7 @@ export async function runVerification(opts: RunOptions): Promise<RunReport> {
     startedAt,
     environment: { kiroproofVersion: KIROPROOF_VERSION, node: process.version, platform: `${process.platform}-${process.arch}`, browser: 'chromium', headless },
     ...(previousRunId ? { previousRunId } : {}),
+    ...(source ? { source } : {}),
   };
 
   const buildReport = (status: RunReport['status'], runError?: RunError): RunReport => {
@@ -303,7 +308,8 @@ export async function runVerification(opts: RunOptions): Promise<RunReport> {
   const status = overallStatus(summary, { ...(runError ? { runError } : {}), cancelled });
   const report = buildReport(status, runError);
   writeJsonAtomic(path.join(dir, 'report.json'), report);
-  writeJsonAtomic(path.join(dir, 'summary.json'), toSummaryRecord(report));
+  // Fingerprint of the finished report, so later edits to report.json can be detected.
+  writeJsonAtomic(path.join(dir, 'summary.json'), { ...toSummaryRecord(report), reportSha256: sha256File(path.join(dir, 'report.json')) });
   try {
     writeFileAtomic(
       path.join(dir, 'report.html'),
@@ -376,6 +382,7 @@ async function runTestOnce(
   const steps: StepResult[] = test.steps.map((s, i) => ({ index: i, action: s.action, summary: describeStep(s), status: 'not-run', durationMs: 0 }));
   let failure: FailureInfo | undefined;
   let a11y: TestResult['accessibility'];
+  let perf: TestResult['performance'];
   const hasSecrets = test.steps.some(valueIsSecret);
   // Traces record typed values, so they are disabled for tests that type secrets.
   const traceMode = hasSecrets ? 'off' : config.evidence.trace;
@@ -466,6 +473,9 @@ async function runTestOnce(
         writeJsonAtomic(path.join(dir, rel), { testId: test.id, failOn, violations });
         if (!evidence.some((e) => e.path === rel)) addEvidence({ type: 'accessibility', path: rel, contentType: 'application/json', description: `axe-core results (${violations.length} violation(s))` });
       },
+      recordPerformance: async (m: PerformanceMetrics) => {
+        perf = m;
+      },
     };
 
     const deadline = t0 + config.timeouts.test;
@@ -499,6 +509,8 @@ async function runTestOnce(
       }
     }
     if (!failure && config.evidence.screenshots === 'always') await takeScreenshot('final', 'Page after the last step');
+    // Performance readings for the page the test ended on (unless a step already measured it).
+    if (!perf && page && !page.isClosed()) perf = await measurePerformance(page);
   } catch (err) {
     const f = classify(err);
     failure = { stepIndex: -1, action: 'navigate', stepSummary: 'browser setup', message: f.message, kind: 'browser', transient: true };
@@ -555,6 +567,7 @@ async function runTestOnce(
     console: consoleEntries,
     network,
     ...(a11y ? { accessibility: a11y } : {}),
+    ...(perf ? { performance: perf } : {}),
     reproduction,
     scope: scopeFor(test, config.baseURL),
   };

@@ -111,6 +111,7 @@ export function Verification() {
             <RunDelta projectId={projectId} report={report.data} runs={runs} />
             <span className="text-[12px] text-muted">{report.data.coverage.verified} of {report.data.requirements.length} requirements had every linked test pass in this run · started {dateTime(report.data.startedAt)}{report.data.finishedAt ? ` · finished ${dateTime(report.data.finishedAt)}` : ''}</span>
           </div>
+          <RunRecord report={report.data} integrity={runs.find((x) => x.runId === report.data!.runId)?.integrity} />
           {report.data.runError && <div className="mt-3"><ErrorNote error={{ message: `${report.data.runError.code}: ${report.data.runError.message}`, ...(report.data.runError.hint ? { hint: report.data.runError.hint } : {}) }} /></div>}
           {report.data.selection.testIds && <p className="text-[12px] text-muted mt-2">Partial run: only {report.data.selection.testIds.join(', ')} were selected.</p>}
         </Card>
@@ -188,5 +189,31 @@ export function Verification() {
         </Card>
       )}
     </div>
+  );
+}
+
+/** What was verified and with what: commit, environment, config and report fingerprint — all read from the run. */
+function RunRecord({ report, integrity }: { report: RunReport; integrity: 'intact' | 'modified' | 'unrecorded' | undefined }) {
+  const e = report.environment;
+  const src = report.source;
+  return (
+    <details className="mt-2.5 rounded-lg border border-line bg-bg2 text-[12px] group">
+      <summary className="px-3 py-1.5 cursor-pointer text-muted hover:text-fg flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="font-medium text-fg">Verification record</span>
+        {src ? <span>commit <Mono className="text-fg">{src.commit.slice(0, 10)}</Mono> on <Mono>{src.branch}</Mono>{src.dirty && <span className="text-warn"> + uncommitted changes</span>}</span> : <span>not a git repository</span>}
+        <span>config <Mono>{report.configHash.slice(0, 10)}</Mono></span>
+        {integrity === 'intact' && <span className="text-ok">report unchanged since the run</span>}
+        {integrity === 'modified' && <span className="text-bad">report.json was modified after the run</span>}
+      </summary>
+      <dl className="px-3 pb-2.5 pt-1 grid grid-cols-[130px_minmax(0,1fr)] gap-x-3 gap-y-1">
+        <dt className="text-muted">Source</dt><dd>{src ? <><Mono>{src.commit}</Mono> · branch <Mono>{src.branch}</Mono> · {src.dirty ? 'working tree had uncommitted changes, so the commit alone does not reproduce this run' : 'clean working tree'}</> : 'Project is not in a git repository; no commit recorded.'}</dd>
+        <dt className="text-muted">Target</dt><dd><Mono>{report.project.baseURL}</Mono></dd>
+        <dt className="text-muted">Browser</dt><dd>{e.browser} {e.browserVersion ?? ''} · {e.headless ? 'headless' : 'headed'}</dd>
+        <dt className="text-muted">Runtime</dt><dd>KiroProof {e.kiroproofVersion} · Node {e.node} · {e.platform}</dd>
+        <dt className="text-muted">Config hash</dt><dd><Mono>{report.configHash}</Mono></dd>
+        <dt className="text-muted">Report integrity</dt><dd>{integrity === 'intact' ? 'SHA-256 of report.json matches the fingerprint recorded when the run finished.' : integrity === 'modified' ? 'report.json no longer matches its recorded SHA-256 — treat these results with suspicion.' : 'No fingerprint recorded (run made by an older version).'} <span className="text-muted">A checksum detects edits; it is not a signature.</span></dd>
+        <dt className="text-muted">Selection</dt><dd>{report.selection.testIds ? report.selection.testIds.join(', ') : 'all tests'}</dd>
+      </dl>
+    </details>
   );
 }
