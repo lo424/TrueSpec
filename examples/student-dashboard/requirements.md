@@ -18,6 +18,7 @@ An assignment cannot be saved without a meaningful title.
 ### Acceptance criteria
 - An empty title is rejected with an error message.
 - A title containing only spaces is rejected with an error message.
+- A title of exactly 100 characters is accepted.
 
 ## REQ-003: Assignment editing
 - Category: functional
@@ -62,6 +63,7 @@ Due dates outside 2000–2100 are rejected with an error message.
 ### Acceptance criteria
 - A due date before the year 2000 is rejected with an error message.
 - A due date after the year 2100 is rejected with an error message.
+- Due dates in the boundary years 2000 and 2100 are accepted.
 
 ## REQ-009: Accessible form
 - Category: accessibility

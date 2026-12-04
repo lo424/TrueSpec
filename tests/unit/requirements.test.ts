@@ -12,7 +12,7 @@ describe('requirement parsing', () => {
     const req2 = r.requirements.find((x) => x.id === 'REQ-002')!;
     expect(req2.category).toBe('validation');
     expect(req2.priority).toBe('high');
-    expect(req2.acceptanceCriteria).toHaveLength(2);
+    expect(req2.acceptanceCriteria).toHaveLength(3);
     expect(req2.source).toMatch(/^requirements\.md:\d+$/);
     expect(r.requirements.find((x) => x.id === 'REQ-006')!.priority).toBe('critical');
   });

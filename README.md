@@ -112,7 +112,7 @@ npm run setup          # downloads Chromium for Playwright, then builds everythi
 npm run demo           # starts the example app (:4400) and the dashboard (:4317); Ctrl+C stops both
 ```
 
-Open http://localhost:4317 → **Open example project** → **Run verification**. All 15 tests pass and every acceptance criterion is linked to a test. Open `REQ-010` to see how a once-vague requirement ("should feel fast and user-friendly") was rewritten with measurable targets: 1.5 s to a usable form, 500 ms to list a new assignment, and keyboard-only entry. If tests pass but a criterion has no test, KiroProof shows the requirement as **Partially verified**, never as Verified.
+Open http://localhost:4317 → **Open example project** → **Run verification**. All 17 tests pass and every acceptance criterion is linked to a test. Open `REQ-010` to see how a once-vague requirement ("should feel fast and user-friendly") was rewritten with measurable targets: 1.5 s to a usable form, 500 ms to list a new assignment, and keyboard-only entry. If tests pass but a criterion has no test, KiroProof shows the requirement as **Partially verified**, never as Verified.
 
 Now break it on purpose and verify again (in a second terminal):
 
@@ -196,7 +196,7 @@ Tools: `run_verification`, `get_latest_report`, `get_test_details`, `get_failure
 
 ## Example project
 
-[`examples/student-dashboard`](examples/student-dashboard) — a dependency-free Student Assignment Dashboard (create, edit, filter, complete, persistence, validation, overdue, invalid dates) with 10 requirements, 15 tests and 9 acceptance criteria, each criterion linked to a test (including measurable load-time, update-time and keyboard criteria for REQ-010). `demo/store.buggy.js` is the clearly-labelled broken variant.
+[`examples/student-dashboard`](examples/student-dashboard) — a dependency-free Student Assignment Dashboard (create, edit, filter, complete, persistence, validation, overdue, invalid dates) with 10 requirements, 17 tests and 11 acceptance criteria, each criterion linked to a test (including measurable load-time, update-time and keyboard criteria for REQ-010). `demo/store.buggy.js` is the clearly-labelled broken variant.
 
 ## Testing
 

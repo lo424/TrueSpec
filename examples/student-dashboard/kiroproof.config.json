@@ -202,6 +202,62 @@
               "count": 0
             }
           ]
+        },
+        {
+          "id": "TEST-016",
+          "name": "A 100-character title is accepted",
+          "criteria": [
+            3
+          ],
+          "expected": "The assignment is added and no title error is shown.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Boundary title xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "Biology"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2030-02-01"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "expectCount",
+              "target": {
+                "testId": "assignment-item"
+              },
+              "count": 1
+            },
+            {
+              "action": "expectHidden",
+              "target": "#title-error:not(:empty)"
+            }
+          ]
         }
       ]
     },
@@ -798,6 +854,100 @@
                 "testId": "assignment-item"
               },
               "count": 0
+            }
+          ]
+        },
+        {
+          "id": "TEST-017",
+          "name": "Due dates in 2000 and 2100 are accepted",
+          "criteria": [
+            3
+          ],
+          "expected": "Both boundary-year assignments are added without a date error.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Millennium Essay"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "History"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2000-01-01"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "expectText",
+              "target": {
+                "testId": "assignment-item"
+              },
+              "text": "Millennium Essay"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Centennial Essay"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "History"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2100-12-31"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "expectCount",
+              "target": {
+                "testId": "assignment-item"
+              },
+              "count": 2
+            },
+            {
+              "action": "expectHidden",
+              "target": "#due-error:not(:empty)"
             }
           ]
         }

@@ -24,14 +24,14 @@ describe('verification engine against the example app', () => {
     const events: RunEvent[] = [];
     const r = await runVerification({ projectDir: refDir, trigger: 'test', onEvent: (e) => events.push(e) });
     expect(r.status).toBe('passed');
-    expect(r.summary).toMatchObject({ total: 15, passed: 15, failed: 0, error: 0, skipped: 0, notRun: 0 });
+    expect(r.summary).toMatchObject({ total: 17, passed: 17, failed: 0, error: 0, skipped: 0, notRun: 0 });
     expect(r.coverage).toMatchObject({ requirementsTotal: 10, withTests: 10, verified: 10, untested: 0 });
     const dir = path.join(refDir, '.kiroproof', 'runs', r.runId);
     for (const f of ['report.json', 'summary.json', 'report.html', 'logs/run.log']) expect(fs.existsSync(path.join(dir, f))).toBe(true);
     expect(readReport(refDir, r.runId).status).toBe('passed');
     // Progress comes from real events, in order.
     expect(events[0]!.type).toBe('run-started');
-    expect(events.filter((e) => e.type === 'test-finished')).toHaveLength(15);
+    expect(events.filter((e) => e.type === 'test-finished')).toHaveLength(17);
     expect(events.at(-1)!.type).toBe('run-finished');
     // Accessibility evidence recorded.
     expect(r.tests.find((t) => t.id === 'TEST-011')!.accessibility).toBeDefined();
@@ -53,7 +53,7 @@ describe('verification engine against the example app', () => {
     expect(t7.reproduction.at(-1)).toBe('Re-run just this test: kiroproof verify --test TEST-007');
     expect(t7.scope).toMatch(/does not prove server-side/);
     // Other tests still ran (failure isolation).
-    expect(r.summary.passed).toBe(12);
+    expect(r.summary.passed).toBe(14);
   });
 
   it('runs only selected tests and reports other requirements as not-run', async () => {
@@ -74,7 +74,7 @@ describe('verification engine against the example app', () => {
     expect(r.status).toBe('error');
     expect(r.runError!.code).toBe('APP_UNREACHABLE');
     expect(r.runError!.hint).toMatch(/Start your application/);
-    expect(r.summary.notRun).toBe(15);
+    expect(r.summary.notRun).toBe(17);
     expect(r.summary.passed).toBe(0);
   });
 
@@ -90,7 +90,7 @@ describe('verification engine against the example app', () => {
     });
     expect(r.status).toBe('cancelled');
     expect(r.summary.passed).toBe(2);
-    expect(r.summary.notRun).toBe(13);
+    expect(r.summary.notRun).toBe(15);
   });
 
   it('reports skipped and destructive tests as skipped, and masks secret values', async () => {
