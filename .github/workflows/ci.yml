@@ -70,7 +70,7 @@ jobs:
           node packages/cli/dist/index.js report -p examples/student-dashboard --latest --markdown >> "$GITHUB_STEP_SUMMARY"
           test "$code" -eq 1 || { echo "Expected exit code 1 (tests failed), got $code"; exit 1; }
           failing=$(node packages/cli/dist/index.js report -p examples/student-dashboard --latest --json \
-            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).tests.filter(t=>t.status!=='passed').map(t=>t.id).join(',')))")
+            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).tests.filter(t=>t.status==='failed').map(t=>t.id).join(',')))")
           echo "Failing tests: $failing"
           test "$failing" = "TEST-003,TEST-007,TEST-008"
           npm run demo:fix
