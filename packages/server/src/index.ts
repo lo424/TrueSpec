@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { collectPageInventory, renderReportPdf } from '@kiroproof/verification-engine';
+import { AI_MODEL, aiConfigured, draftTestsWithClaude } from './ai.js';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { z } from 'zod';
@@ -17,6 +19,8 @@ import {
   compareRuns,
   criteriaStatus,
   cloneGitHubRepo,
+  readAudit,
+  recordAudit,
   parseGitHubUrl,
   deleteRequirement,
   deleteRun,
@@ -62,6 +66,8 @@ export interface ServerOptions {
   /** Path to the bundled example project, offered on the welcome screen. */
   exampleProjectPath?: string;
   logger?: boolean;
+  /** Viewer mode: every state-changing request (runs, edits, imports, deletes) is refused. */
+  readOnly?: boolean;
 }
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
@@ -155,12 +161,23 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
     if (origin && !isLoopbackOrigin(origin)) {
       return reply.code(403).send({ error: { code: 'PERMISSION_DENIED', message: 'Cross-origin requests are not allowed' } });
     }
+    if (opts.readOnly && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && req.url.startsWith('/api/')) {
+      return reply.code(403).send({ error: { code: 'PERMISSION_DENIED', message: 'This dashboard is in read-only mode', hint: 'It was started with --read-only, so runs and edits are disabled.' } });
+    }
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && req.url.startsWith('/api/')) {
       const ct = String(req.headers['content-type'] ?? '');
       if (!ct.startsWith('application/json')) {
         return reply.code(415).send({ error: { code: 'INVALID_INPUT', message: 'State-changing requests must use Content-Type: application/json' } });
       }
     }
+  });
+
+  // Audit trail: every state-changing API request, with its outcome. Stored only in ~/.kiroproof/audit.jsonl.
+  app.addHook('onResponse', async (req, reply) => {
+    if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) || !req.url.startsWith('/api/')) return;
+    const route = (req.routeOptions?.url ?? req.url.split('?')[0] ?? '').slice(0, 200);
+    const projectId = (req.params as { id?: string } | undefined)?.id;
+    recordAudit({ source: 'dashboard', action: `${req.method} ${route}`, result: reply.statusCode, ...(projectId ? { project: String(projectId) } : {}) });
   });
 
   const project = (req: FastifyRequest) => {
@@ -349,6 +366,42 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
     return { ok: true, added: tests.map((t) => t.id) };
   }));
 
+  // Optional AI drafting (needs ANTHROPIC_API_KEY). Drafts are validated by KiroProof and saved as skipped tests.
+  app.get('/api/audit', route(() => ({ readOnly: !!opts.readOnly, entries: readAudit(200) })));
+  app.get('/api/ai/status', route(() => ({ configured: aiConfigured(), model: AI_MODEL })));
+  app.post('/api/projects/:id/requirements/:reqId/ai-tests', route(async (req) => {
+    const p = project(req);
+    const reqId = String((req.params as { reqId: string }).reqId);
+    const loaded = loadProject(p.path);
+    if (!loaded.config) throw new KiroProofError('CONFIG_INVALID', 'Fix kiroproof.config.json first.');
+    const r = loaded.requirements.find((x) => x.id === reqId);
+    if (!r) throw new KiroProofError('REQUIREMENT_NOT_FOUND', `Requirement ${reqId} not found`);
+    const inventory = await collectPageInventory(loaded.config.baseURL).catch(() => []);
+    const example = loaded.requirements.flatMap((x) => x.tests).find((t) => !t.skip) ?? null;
+    const result = await draftTestsWithClaude({ id: r.id, title: r.title, description: r.description, acceptanceCriteria: r.acceptanceCriteria }, inventory, example);
+    const existing = new Set(loaded.requirements.flatMap((x) => x.tests.map((t) => t.id)));
+    let n = 1;
+    const nextId = () => {
+      while (existing.has(`${r.id}-AI-${n}`)) n++;
+      const id = `${r.id}-AI-${n}`;
+      existing.add(id);
+      return id;
+    };
+    const tests = result.drafts.map((d) =>
+      parse(testSchema, {
+        id: nextId(),
+        name: d.name,
+        expected: d.expected,
+        ...(d.criteria.length ? { criteria: d.criteria } : {}),
+        tags: ['ai-draft'],
+        skip: `AI draft (${result.model}) — review the steps, then remove "skip". Not counted until reviewed.`,
+        steps: d.steps,
+      }),
+    );
+    if (tests.length) addTestsToRequirement(p.path, reqId, tests, { id: r.id, title: r.title, description: r.description, category: r.category, priority: r.priority, acceptanceCriteria: r.acceptanceCriteria, source: r.source });
+    return { model: result.model, added: tests.map((t) => t.id), rejected: result.rejected, inventorySize: inventory.length };
+  }));
+
   app.get('/api/projects/:id/import/candidates', route((req) => {
     const p = project(req);
     const loaded = loadProject(p.path);
@@ -414,6 +467,17 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
     if (file.endsWith('.html')) reply.header('content-security-policy', "default-src 'none'; img-src data:; style-src 'unsafe-inline'");
     if (file.endsWith('.zip')) reply.header('content-disposition', `attachment; filename="${path.basename(file)}"`);
     return reply.send(fs.createReadStream(file));
+  }));
+  // PDF export of the HTML report, rendered on first request and cached next to it in the run folder.
+  app.get('/api/projects/:id/runs/:runId/report.pdf', route(async (req, reply) => {
+    const p = project(req);
+    const runId = assertRunId(String((req.params as { runId: string }).runId));
+    const html = evidencePath(p.path, runId, 'report.html');
+    const pdf = path.join(path.dirname(html), 'report.pdf');
+    if (!fs.existsSync(pdf)) await renderReportPdf(html, pdf);
+    reply.header('content-type', 'application/pdf');
+    reply.header('content-disposition', `attachment; filename="kiroproof-${runId}.pdf"`);
+    return reply.send(fs.createReadStream(pdf));
   }));
   app.get('/api/projects/:id/compare', route((req) => {
     const p = project(req);

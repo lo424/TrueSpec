@@ -102,6 +102,21 @@ export function TestDetail({ test, runId, showRequirementLink = true }: { test: 
             <dt className="text-muted">Page URL</dt><dd className="font-mono break-all">{test.failure.url || '—'}</dd>
             <dt className="text-muted">Kind</dt><dd>{test.failure.kind}{test.failure.transient ? ' (transient)' : ''}</dd>
           </dl>
+          {test.failure.suggestedLocators && test.failure.suggestedLocators.length > 0 && (
+            <div className="border-t kp-stitch pt-2 text-[12.5px]">
+              <p className="font-medium">The target wasn’t found. Similar elements on the page:</p>
+              <ul className="mt-1 space-y-1">
+                {test.failure.suggestedLocators.map((s) => (
+                  <li key={s.found} className="flex flex-wrap items-center gap-2">
+                    <span className="text-muted tabular-nums">{Math.round(s.score * 100)}%</span>
+                    <span>{s.found}</span>
+                    <code className="font-mono text-[11.5px] rounded bg-bg2 px-1.5 py-0.5">{JSON.stringify(s.locator)}</code>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[11.5px] text-muted mt-1">Suggestions only — KiroProof never edits a test. If the element was renamed on purpose, update the step’s <code className="font-mono">target</code>; if not, this may be a real bug.</p>
+            </div>
+          )}
         </div>
       )}
 
@@ -149,6 +164,23 @@ export function TestDetail({ test, runId, showRequirementLink = true }: { test: 
           {test.accessibility.violations.length === 0 ? <p className="text-[12.5px] text-muted">No automated violations found. This is not a full accessibility audit.</p> : (
             <ul className="text-[12.5px] space-y-1">{test.accessibility.violations.map((v) => <li key={v.id}><span className={v.impact === 'critical' || v.impact === 'serious' ? 'text-bad' : 'text-warn'}>{v.impact}</span> {v.help} <span className="text-muted">({v.nodes} node{v.nodes === 1 ? '' : 's'})</span></li>)}</ul>
           )}
+        </div>
+      )}
+
+      {test.visual && test.visual.length > 0 && (
+        <div>
+          <h4 className="text-[12px] uppercase tracking-wider text-muted mb-1.5">Visual checks</h4>
+          <ul className="text-[12.5px] space-y-1">
+            {test.visual.map((v) => (
+              <li key={v.name} className="flex flex-wrap items-center gap-2">
+                <StatusBadge size="sm" status={v.status === 'matched' ? 'passed' : v.status === 'created' || v.status === 'updated' ? 'skipped' : 'failed'} label={{ matched: 'Matches baseline', created: 'Baseline created', updated: 'Baseline updated', changed: 'Changed', 'size-changed': 'Size changed' }[v.status]} />
+                <Mono>{v.name}</Mono>
+                {v.diffRatio !== undefined && <span className="text-muted">{(v.diffRatio * 100).toFixed(2)}% of pixels differ (limit {(v.maxDiffRatio * 100).toFixed(2)}%)</span>}
+                {v.status === 'created' && <span className="text-muted">first run: saved as the baseline, nothing was compared</span>}
+              </li>
+            ))}
+          </ul>
+          <p className="text-[11.5px] text-muted mt-1">Baselines live in <Mono>.kiroproof/baselines/</Mono> (commit them). Accept intended changes with <Mono>kiroproof verify --update-baselines</Mono>.</p>
         </div>
       )}
 

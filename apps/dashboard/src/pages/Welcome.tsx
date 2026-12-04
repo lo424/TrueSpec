@@ -16,7 +16,7 @@ function PathForm({ onDone, autoFocus }: { onDone?: () => void; autoFocus?: bool
   const { addProject } = useProject();
   const [path, setPath] = useState('');
   const [busy, setBusy] = useState(false);
-  const isGitHub = /^https:\/\/(www\.)?github\.com\//i.test(path.trim());
+  const isGitHub = /^https:\/\/(www\.)?(github\.com|gitlab\.com|bitbucket\.org)\//i.test(path.trim());
   return (
     <form
       className="space-y-3"
@@ -29,12 +29,12 @@ function PathForm({ onDone, autoFocus }: { onDone?: () => void; autoFocus?: bool
         if (ok) onDone?.();
       }}
     >
-      <Field label="Project folder or GitHub link" hint="A local folder (C:\code\my-app, ~/code/my-app) or a public repository link (https://github.com/owner/repo, optionally /tree/branch). Links are shallow-cloned into KiroProof's own folder; KiroProof only reads projects you approve here.">
+      <Field label="Project folder or repository link" hint="A local folder (C:\code\my-app, ~/code/my-app) or a public GitHub, GitLab or Bitbucket link (https://github.com/owner/repo, optionally with a branch). Links are shallow-cloned into KiroProof's own folder; KiroProof only reads projects you approve here.">
         {(id) => <input id={id} className={inputCls + ' font-mono text-[12.5px]'} value={path} onChange={(e) => setPath(e.target.value)} placeholder="/path/to/project  or  https://github.com/owner/repo" autoFocus={autoFocus} spellCheck={false} />}
       </Field>
       <div className="flex items-center gap-3">
         <Button type="submit" variant="primary" loading={busy} disabled={!path.trim()} icon={isGitHub ? <GitBranch className="size-4" aria-hidden /> : <FolderOpen className="size-4" aria-hidden />}>{isGitHub ? 'Clone and open' : 'Open project'}</Button>
-        {busy && isGitHub && <span className="text-[12.5px] text-muted">Cloning from GitHub… this can take a little while.</span>}
+        {busy && isGitHub && <span className="text-[12.5px] text-muted">Cloning the repository… this can take a little while.</span>}
       </div>
     </form>
   );

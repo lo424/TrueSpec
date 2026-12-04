@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { FolderMinus, Save, Trash2 } from 'lucide-react';
+import { FolderMinus, Save, ScrollText, Trash2 } from 'lucide-react';
+import { useAsync } from '../lib/useAsync';
+import { relTime } from '../lib/format';
 import { api, type ApiError, type ProjectConfigDTO } from '../lib/api';
 import { useProject } from '../lib/project';
 import { Button, Card, ConfirmDialog, ErrorNote, Field, inputCls, Mono, PageHeader, Tabs, useToast } from '../components/ui';
@@ -91,6 +93,37 @@ function ProjectSettings({ config }: { config: ProjectConfigDTO }) {
   );
 }
 
+function AuditLog() {
+  const log = useAsync(() => api.audit(), []);
+  const entries = log.data?.entries ?? [];
+  return (
+    <Card title={<span className="flex items-center gap-1.5"><ScrollText className="size-4" aria-hidden />Audit log</span>} actions={log.data?.readOnly ? <span className="text-[12px] text-warn">read-only mode</span> : null} padded={false}>
+      {entries.length === 0 ? <p className="px-4 py-4 text-[13px] text-muted">No changes recorded yet. Runs, edits, imports, deletions and Kiro's state-changing tool calls appear here.</p> : (
+        <div className="max-h-80 overflow-y-auto">
+          <table className="w-full text-[12.5px]">
+            <thead className="text-muted text-left"><tr className="border-b kp-stitch"><th scope="col" className="px-4 py-2 font-medium">When</th><th scope="col" className="px-2 py-2 font-medium">Who</th><th scope="col" className="px-2 py-2 font-medium">Source</th><th scope="col" className="px-2 py-2 font-medium">Action</th><th scope="col" className="px-4 py-2 font-medium">Result</th></tr></thead>
+            <tbody>
+              {entries.map((e, i) => {
+                const ok = e.result === 'ok' || (typeof e.result === 'number' && e.result < 400);
+                return (
+                  <tr key={i} className="hover:bg-card2">
+                    <td className="px-4 py-1.5 text-muted whitespace-nowrap" title={new Date(e.at).toLocaleString()}>{relTime(e.at)}</td>
+                    <td className="px-2 py-1.5">{e.user}</td>
+                    <td className="px-2 py-1.5">{e.source}</td>
+                    <td className="px-2 py-1.5"><Mono>{e.action}</Mono></td>
+                    <td className={`px-4 py-1.5 ${ok ? 'text-ok' : 'text-bad'}`}>{e.result}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="px-4 py-2 border-t kp-stitch text-[11.5px] text-muted">Stored only on this machine in <Mono>~/.kiroproof/audit.jsonl</Mono>. Start <Mono>kiroproof serve --read-only</Mono> to share results without allowing runs or edits.</p>
+    </Card>
+  );
+}
+
 export function SettingsPage() {
   const { detail, state, projectId, reloadState, reloadProject, runs } = useProject();
   const toast = useToast();
@@ -103,6 +136,8 @@ export function SettingsPage() {
     <div className="space-y-5 kp-in max-w-4xl">
       <PageHeader title="Settings" description={<>Project settings live in <Mono>kiroproof.config.json</Mono>; preferences live in <Mono>{state.home}</Mono>.</>} />
       {detail.config ? <ProjectSettings key={detail.configHash} config={detail.config} /> : <ErrorNote error={{ message: 'Fix the configuration file to edit project settings.', hint: detail.issues.map((i) => `${i.path}: ${i.message}`).join('\n') }} />}
+
+      <AuditLog />
 
       <Card title="Appearance">
         <Tabs label="Theme" value={theme} onChange={async (v) => { await api.setPreferences({ theme: v }); await reloadState(); }} items={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'system', label: 'System' }]} />

@@ -7,6 +7,7 @@ import {
   CONFIG_FILE,
   KIROPROOF_VERSION,
   KiroProofError,
+  resolveInside,
   applyInit,
   assertRunId,
   compareRuns,
@@ -22,7 +23,7 @@ import {
   toKiroProofError,
   type RunReport,
 } from '@kiroproof/core';
-import { chromiumStatus, runVerification } from '@kiroproof/verification-engine';
+import { chromiumStatus, generateMutants, renderReportPdf, runMutationTesting, runVerification } from '@kiroproof/verification-engine';
 import { renderJUnit, renderMarkdownSummary } from '@kiroproof/report-generator';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -55,7 +56,8 @@ ${bold('Commands')}
   verify               Run verification in Chromium and record evidence
   report               Show a run report (latest completed by default)
   requirements         List requirements, their tests and latest status
-  history              List previous runs
+  compare [base] [head]  Compare two runs (default: previous vs latest)
+  mutate --file <path>   Mutation testing: plant small bugs one at a time and report which ones no test catches
   compare [base] [head]  Compare two runs (default: previous vs latest)
   doctor               Check the local environment
   serve                Start the dashboard on http://127.0.0.1:4317
@@ -66,8 +68,8 @@ ${bold('Common options')}
       --json           Machine-readable output
   -h, --help           Show help
 
-${bold('verify')}   --test <id>  --requirement <REQ-id>  --tag <tag> (all repeatable)  --label <text>  --headed  --junit <file>
-${bold('report')}   --run <runId>  --latest  --markdown
+${bold('verify')}   --test <id>  --requirement <REQ-id>  --tag <tag> (all repeatable)  --browser chromium|firefox|webkit  --label <text>  --headed  --update-baselines  --junit <file>
+${bold('report')}   --run <runId>  --latest  --markdown  --pdf <file>
 ${bold('init')}     --name <name>  --base-url <url>  --yes
 ${bold('serve')}    --port <n>
 ${bold('mcp')}      --project <dir> (repeatable) — only these directories (and dashboard-approved ones) are accessible
@@ -122,8 +124,41 @@ function exitFor(r: RunReport): number {
   return EXIT.runError;
 }
 
+function parseBrowser(v: string): 'chromium' | 'firefox' | 'webkit' {
+  if (v === 'chromium' || v === 'firefox' || v === 'webkit') return v;
+  throw new KiroProofError('INVALID_INPUT', `Unknown browser "${v}"`, 'Use chromium, firefox or webkit.');
+}
+
+async function cmdMutate(argv: string[]): Promise<number> {
+  const { values } = parseArgs({ args: argv, options: { project: { type: 'string', short: 'p' }, file: { type: 'string', short: 'f' }, limit: { type: 'string' }, yes: { type: 'boolean', short: 'y' }, json: { type: 'boolean' } } });
+  const dir = projectDir(values.project);
+  if (!values.file) {
+    err(red('Pass --file <path inside the project> to mutate, e.g. --file public/js/store.js'));
+    return EXIT.usage;
+  }
+  const limit = values.limit ? Math.max(1, Math.min(100, Number(values.limit) || 15)) : 15;
+  const preview = generateMutants(fs.readFileSync(resolveInside(dir, values.file), 'utf8'), limit);
+  if (!values.yes) {
+    out(`Mutation testing would temporarily edit ${values.file} ${preview.length} time(s), run the suite each time, and restore the original afterwards:`);
+    for (const m of preview) out(dim(`  #${m.id} line ${m.line}: ${m.operator}   ${m.mutated}`));
+    out(yellow('Nothing was changed. Re-run with --yes to start (a backup is kept in .kiroproof/mutation-backup while it runs).'));
+    return EXIT.ok;
+  }
+  const controller = new AbortController();
+  process.on('SIGINT', () => controller.abort());
+  const r = await runMutationTesting({ projectDir: dir, file: values.file, limit, signal: controller.signal, onProgress: (m) => !values.json && out(m) });
+  if (values.json) out(JSON.stringify(r, null, 2));
+  else {
+    out(`
+Mutation score: ${Math.round(r.score * 100)}% — ${r.killed} killed, ${r.survived} survived (file restored)`);
+    for (const m of r.mutants.filter((x) => x.outcome === 'survived')) out(yellow(`  survived #${m.id} line ${m.line}: ${m.operator}   ${m.mutated}`));
+    if (r.survived) out(dim('Survivors are code changes no test noticed: add a test for each, or confirm the change is harmless.'));
+  }
+  return r.survived ? EXIT.failed : EXIT.ok;
+}
+
 async function cmdVerify(argv: string[]): Promise<number> {
-  const { values } = parseArgs({ args: argv, options: { project: { type: 'string', short: 'p' }, test: { type: 'string', short: 't', multiple: true }, requirement: { type: 'string', short: 'r', multiple: true }, tag: { type: 'string', multiple: true }, label: { type: 'string' }, json: { type: 'boolean' }, headed: { type: 'boolean' }, junit: { type: 'string' } } });
+  const { values } = parseArgs({ args: argv, options: { project: { type: 'string', short: 'p' }, test: { type: 'string', short: 't', multiple: true }, requirement: { type: 'string', short: 'r', multiple: true }, tag: { type: 'string', multiple: true }, browser: { type: 'string' }, 'update-baselines': { type: 'boolean' }, label: { type: 'string' }, json: { type: 'boolean' }, headed: { type: 'boolean' }, junit: { type: 'string' } } });
   const dir = projectDir(values.project);
   // --requirement and --tag select tests from the config; combined with --test they add up (union).
   let testIds = values.test ?? [];
@@ -157,6 +192,8 @@ async function cmdVerify(argv: string[]): Promise<number> {
     ...(testIds.length ? { testIds } : {}),
     ...(values.label ? { label: values.label } : {}),
     ...(values.headed ? { headless: false } : {}),
+    ...(values.browser ? { browser: parseBrowser(values.browser) } : {}),
+    ...(values['update-baselines'] ? { updateBaselines: true } : {}),
     trigger: 'cli',
     signal: controller.signal,
     onEvent: (e) => {
@@ -179,10 +216,15 @@ async function cmdVerify(argv: string[]): Promise<number> {
   return exitFor(report);
 }
 
-function cmdReport(argv: string[]): number {
-  const { values } = parseArgs({ args: argv, options: { project: { type: 'string', short: 'p' }, run: { type: 'string' }, latest: { type: 'boolean' }, json: { type: 'boolean' }, markdown: { type: 'boolean' } } });
+async function cmdReport(argv: string[]): Promise<number> {
+  const { values } = parseArgs({ args: argv, options: { project: { type: 'string', short: 'p' }, run: { type: 'string' }, latest: { type: 'boolean' }, json: { type: 'boolean' }, markdown: { type: 'boolean' }, pdf: { type: 'string' } } });
   const dir = projectDir(values.project);
   const r = values.run ? readReport(dir, assertRunId(values.run)) : latestReport(dir);
+  if (r && values.pdf) {
+    const file = await renderReportPdf(path.join(dir, '.kiroproof', 'runs', r.runId, 'report.html'), path.resolve(values.pdf));
+    out(`PDF written: ${file}`);
+    return EXIT.ok;
+  }
   if (!r) throw new KiroProofError('RUN_NOT_FOUND', 'No completed runs yet', 'Run "kiroproof verify" first.');
   if (values.json) out(JSON.stringify(r, null, 2));
   else if (values.markdown) out(renderMarkdownSummary(r));
@@ -334,7 +376,7 @@ async function cmdDoctor(argv: string[]): Promise<number> {
 }
 
 async function cmdServe(argv: string[]): Promise<number> {
-  const { values } = parseArgs({ args: argv, options: { port: { type: 'string' }, host: { type: 'string' } } });
+  const { values } = parseArgs({ args: argv, options: { port: { type: 'string' }, host: { type: 'string' }, 'read-only': { type: 'boolean' } } });
   const host = values.host ?? '127.0.0.1';
   if (!['127.0.0.1', 'localhost', '::1'].includes(host)) {
     throw new KiroProofError('PERMISSION_DENIED', 'The dashboard only binds to loopback addresses', 'KiroProof can run browsers on your machine; it must not be exposed to the network.');
@@ -345,6 +387,7 @@ async function cmdServe(argv: string[]): Promise<number> {
     dashboardDir: path.join(repoRoot, 'apps', 'dashboard', 'dist'),
     cliEntry: fileURLToPath(import.meta.url),
     exampleProjectPath: path.join(repoRoot, 'examples', 'student-dashboard'),
+    ...(values['read-only'] ? { readOnly: true } : {}),
   });
   await app.listen({ host, port });
   const dashBuilt = fs.existsSync(path.join(repoRoot, 'apps', 'dashboard', 'dist', 'index.html'));
@@ -393,6 +436,7 @@ export async function main(argv: string[]): Promise<number> {
     doctor: cmdDoctor,
     serve: cmdServe,
     mcp: cmdMcp,
+    mutate: cmdMutate,
   };
   const fn = commands[cmd];
   if (!fn) {

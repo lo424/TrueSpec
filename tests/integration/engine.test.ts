@@ -156,4 +156,42 @@ describe('verification engine against the example app', () => {
     expect(stepSchema.safeParse({ action: 'expectPerformance' }).success).toBe(false);
     expect(stepSchema.safeParse({ action: 'drag', target: '#cv', from: { x: 2, y: 0 }, to: { x: 1, y: 1 } }).success).toBe(false);
   });
+
+  it('visual baselines: first run creates, then matches, detects a change with a diff image, and accepts it on update', async () => {
+    const setSteps = (steps: unknown[]) => updateConfig(refDir, (raw) => {
+      const reqs = raw.requirements as { id: string; tests: { id: string; steps: unknown[] }[] }[];
+      const t = reqs[0]!.tests.find((x) => x.id === 'VIS-1');
+      if (t) t.steps = steps;
+      else reqs[0]!.tests.push({ id: 'VIS-1', name: 'visual', steps } as never);
+    });
+    const shot = { action: 'expectScreenshot', name: 'form', target: '.panel', maxDiffRatio: 0.001 };
+    setSteps([{ action: 'navigate', path: '/' }, shot]);
+    const run = (update = false) => runVerification({ projectDir: refDir, testIds: ['VIS-1'], trigger: 'test', ...(update ? { updateBaselines: true } : {}) }).then((r) => r.tests[0]!);
+    const first = await run();
+    expect(first.status).toBe('passed');
+    expect(first.visual![0]).toMatchObject({ status: 'created', baseline: '.kiroproof/baselines/chromium/VIS-1-form.png' });
+    expect(fs.existsSync(path.join(refDir, '.kiroproof', 'baselines', 'chromium', 'VIS-1-form.png'))).toBe(true);
+    expect((await run()).visual![0]!.status).toBe('matched');
+    setSteps([{ action: 'navigate', path: '/' }, { action: 'fill', target: { label: 'Title', exact: true }, value: 'Visual change' }, shot]);
+    const changed = await run();
+    expect(changed.status).toBe('failed');
+    expect(changed.visual![0]!.status).toBe('changed');
+    expect(changed.visual![0]!.diffRatio).toBeGreaterThan(0.001);
+    expect(changed.evidence.some((e) => e.path.endsWith('VIS-1-form-diff.png'))).toBe(true);
+    expect((await run(true)).visual![0]!.status).toBe('updated');
+    expect((await run()).status).toBe('passed');
+  });
+
+  it('suggests (never applies) a replacement locator when the target is gone', async () => {
+    updateConfig(refDir, (raw) => {
+      const reqs = raw.requirements as { id: string; tests: unknown[] }[];
+      reqs[0]!.tests.push({ id: 'HEAL-1', name: 'renamed button', steps: [{ action: 'navigate', path: '/' }, { action: 'click', target: { role: 'button', name: 'Add assigment' }, timeout: 500 }] });
+    });
+    const r = await runVerification({ projectDir: refDir, testIds: ['HEAL-1'], trigger: 'test' });
+    const f = r.tests[0]!.failure!;
+    expect(r.tests[0]!.status).toBe('failed');
+    expect(f.suggestedLocators![0]).toMatchObject({ locator: { role: 'button', name: 'Add assignment' }, found: 'button "Add assignment"' });
+    // The config itself is untouched.
+    expect(fs.readFileSync(path.join(refDir, 'kiroproof.config.json'), 'utf8')).toContain('Add assigment');
+  });
 });

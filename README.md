@@ -62,6 +62,7 @@ Built for **Kiroween 2026 · Frankenstein**. KiroProof stitches together parts t
 | **Dashboard** | Overview, Requirements, Verification (live progress over SSE), Evidence, History (run comparison), Integrations, Settings. Every number comes from the API. |
 | **CLI & CI** | `kiroproof init · verify · report · requirements · history · compare · doctor · serve · mcp`. `--json`, `--junit` (JUnit XML) and `--markdown` (GitHub step summary / PR comment) output; CI-friendly exit codes. This repo's own CI checks that KiroProof catches the broken example app. |
 | **MCP for Kiro** | 8 tools over stdio, including `get_failure_evidence` (returns the screenshot as an image) and `record_repair_attempt`. A repair is marked *verified* only when a later run passes the test. |
+| **Beyond the browser basics** | Visual regression baselines with diff images · Firefox & WebKit · HTTP API steps · performance budgets · mutation testing (`kiroproof mutate`) · self-healing locator *suggestions* · optional Claude-drafted tests (added as skipped drafts) · PDF reports · webhook notifications (Slack/Teams/Discord) · GitHub, GitLab & Bitbucket links · audit log and read-only viewer mode. |
 | **Security** | Loopback-only server with Host/Origin/JSON guards, approved-project allowlist, path-traversal and symlink protection, secret redaction, `KIROPROOF_*` env-only credentials. See [SECURITY.md](SECURITY.md). |
 
 ## Architecture
@@ -216,7 +217,7 @@ npm run test:e2e       # Playwright: dashboard flow incl. broken → fixed → c
 
 ## Roadmap
 
-Property-based invariants (fast-check) · a Kiro power / hook pack for one-step setup · visual regression with explicit baselines · Firefox/WebKit · network mocks · optional AI-assisted requirement drafting (never deciding pass/fail).
+Live CI dashboards across branches · signed (not just checksummed) verification records · cloud browser grids · shared team servers with real accounts. Ideas welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

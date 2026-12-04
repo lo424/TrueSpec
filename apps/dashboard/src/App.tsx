@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronsUpDown, FileSearch, FolderPlus, History, LayoutDashboard, ListChecks, Loader2, Network, Menu, PlayCircle, Plug, Settings, ShieldCheck, X } from 'lucide-react';
 import { useProject } from './lib/project';
+import { api } from './lib/api';
+import { useAsync } from './lib/useAsync';
 import { Button, cx, ErrorNote, Spinner } from './components/ui';
 import { Welcome, AddProjectDialog } from './pages/Welcome';
 import { Overview } from './pages/Overview';
@@ -24,6 +26,12 @@ const NAV = [
   { to: '/integrations', label: 'Integrations', Icon: Plug, group: 'Connect' },
   { to: '/settings', label: 'Settings', Icon: Settings, group: 'Connect' },
 ];
+
+function ReadOnlyBanner() {
+  const audit = useAsync(() => api.audit(), []);
+  if (!audit.data?.readOnly) return null;
+  return <p role="status" className="mb-4 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[13px]">Read-only viewer: results are visible, but running verification and editing are turned off on this dashboard.</p>;
+}
 
 function Logo() {
   return (
@@ -165,6 +173,8 @@ export function App() {
   else if (!detail.hasConfig) content = <SetupProject />;
   else
     content = (
+      <>
+      <ReadOnlyBanner />
       <Routes>
         <Route path="/" element={<Overview />} />
         <Route path="/requirements" element={<Requirements />} />
@@ -176,6 +186,7 @@ export function App() {
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Overview />} />
       </Routes>
+      </>
     );
 
   return (

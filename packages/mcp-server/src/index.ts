@@ -21,6 +21,7 @@ import {
   readReport,
   readState,
   recordMcpActivity,
+  recordAudit,
   redact,
   recordRepair,
   repairsWithOutcome,
@@ -138,6 +139,7 @@ export function createMcpServer(opts: McpOptions): McpServer {
           const line = first && 'text' in first ? redact(String(first.text).split('\n')[0] ?? '').slice(0, 200) : '';
           const runId = /RUN-\d{8}-\d{6}-[0-9a-f]{4}/.exec(line)?.[0];
           recordMcpActivity({ tool: name, at: new Date().toISOString(), ok: !res.isError, ...(client ? { client } : {}), ...(runId ? { runId } : {}), ...(line && !res.isError ? { result: line } : {}) });
+          if (!readOnly) recordAudit({ source: 'mcp', action: `${name}${client ? ` (${client})` : ''}`, result: res.isError ? 'error' : 'ok' });
           return res;
         } catch (e) {
           recordMcpActivity({ tool: name, at: new Date().toISOString(), ok: false, ...(client ? { client } : {}) });

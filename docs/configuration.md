@@ -65,6 +65,7 @@ Actions (click, fill, …) are strict: if several elements match, the step fails
 | `expectAttribute` | `target`, `name`, then `value` (exact) or `present: true/false` — e.g. `aria-selected="true"`, `disabled` absent |
 | `setViewport` | `width`, `height` — responsive layouts (applies to the rest of the test) |
 | `request` | `method` (GET default, POST/PUT/PATCH/DELETE), `path` (must start with `/`; same origin as `baseURL`), `json?`, `expectStatus?` (default any 2xx), `expectBodyContains?` |
+| `expectScreenshot` | `name`, optional `target` (element) or `fullPage`, `maxDiffRatio` (default 0.01), `threshold` (default 0.1) — visual regression against `.kiroproof/baselines/<browser>/<test>-<name>.png`. The first run **creates** the baseline and says so (nothing is compared); later runs fail on a larger change and save the current image and a red diff image as evidence. Accept intended changes with `kiroproof verify --update-baselines`; commit the baselines folder. |
 | `expectPerformance` | at least one of `maxLoadMs`, `maxDomContentLoadedMs`, `maxLcpMs`, `maxCls` — measured with the browser's Performance APIs on the current page |
 
 Every step accepts `description` and `timeout`. A step's `timeout` doubles as a time budget: `{ "action": "expectVisible", "target": { "text": "Saved" }, "timeout": 500 }` fails if the text takes longer than 500 ms.
@@ -89,3 +90,18 @@ Imported requirements without tests show as **No tests**. A config requirement w
 { "action": "fill", "target": { "label": "Password" }, "value": { "env": "KIROPROOF_TEST_PASSWORD" } }
 ```
 Only `KIROPROOF_*` variables can be read; values are masked everywhere and traces are disabled for that test.
+
+### Browsers
+`"browser": { "name": "chromium" | "firefox" | "webkit" }` (or `kiroproof verify --browser webkit`). Install engines with `npx playwright install firefox webkit`. Some metrics (e.g. LCP) are only reported by Chromium; missing values stay empty. Visual baselines are kept per engine.
+
+### Notifications
+```json
+"notifications": { "webhookEnv": "KIROPROOF_WEBHOOK_URL", "on": ["failed", "error"] }
+```
+When a run ends in one of the listed statuses, KiroProof POSTs a summary to the URL in that environment variable (the URL itself never goes in the config). The body has a Slack/Teams/Discord-compatible `text` field plus a `kiroproof` object with the run ID, counts and failing tests. Only `https://` URLs (or `http://` on localhost) are used; a notification failure never changes the run result.
+
+### Self-healing locator suggestions
+When a step fails because its target matched nothing, the failure includes up to three `suggestedLocators`: similar elements found on the page (by accessible name, label or test ID) with a similarity score. They are shown in the dashboard and returned to Kiro over MCP. KiroProof never edits a test by itself — a renamed element might be intended, or might be the bug.
+
+### AI-drafted tests (optional)
+With `ANTHROPIC_API_KEY` set when the dashboard starts, a requirement's **Draft tests with Claude** button sends the requirement text and the app's visible button/label names to Anthropic (`claude-opus-5-5`). Every proposed step is validated against this schema; invalid drafts are rejected with a reason, and valid ones are added as **skipped** tests tagged `ai-draft`. A model never decides pass or fail, and drafts don't count until a person reviews them and removes `skip`.

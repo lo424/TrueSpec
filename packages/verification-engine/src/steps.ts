@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { BrowserContext, Locator as PwLocator, Page } from 'playwright';
-import { SECRET_MASK, redact, redactUrl, type A11yViolation, type FailureInfo, type PerformanceMetrics, type Step, type StepValue } from '@kiroproof/core';
+import { SECRET_MASK, redact, redactUrl, type A11yViolation, type FailureInfo, type PerformanceMetrics, type Step, type VisualResult, type StepValue } from '@kiroproof/core';
 import { describeLocator, looksSensitive, toLocator } from './locator.js';
 
 /** A step failure with enough information to explain it to a human or an agent. */
@@ -26,6 +26,7 @@ export interface StepContext {
   takeScreenshot: (name: string, description: string, fullPage?: boolean) => Promise<void>;
   recordA11y: (violations: A11yViolation[], failOn: string[]) => Promise<void>;
   recordPerformance: (m: PerformanceMetrics) => Promise<void>;
+  visualCheck: (name: string, png: Buffer, maxDiffRatio: number, threshold: number) => Promise<VisualResult>;
 }
 
 const q = (s: string) => `"${s.length > 80 ? s.slice(0, 77) + '…' : s}"`;
@@ -64,6 +65,7 @@ export function describeStep(step: Step): string {
     case 'expectAttribute':
       return step.value !== undefined ? `expect ${t} attribute ${step.name}=${q(step.value)}` : `expect ${t} ${step.present === false ? 'not ' : ''}to have attribute ${step.name}`;
     case 'setViewport': return `set viewport to ${step.width}×${step.height}`;
+    case 'expectScreenshot': return `compare ${t || 'page'} with baseline "${step.name}" (≤ ${((step.maxDiffRatio ?? 0.01) * 100).toFixed(1)}% changed)`;
     case 'request': return `${step.method} ${step.path}${step.expectStatus ? ` → expect HTTP ${step.expectStatus}` : ' → expect 2xx'}${step.expectBodyContains ? ` containing ${q(step.expectBodyContains)}` : ''}`;
     case 'expectPerformance':
       return `expect performance: ${[
@@ -332,6 +334,17 @@ export async function executeStep(ctx: StepContext, step: Step): Promise<void> {
     case 'setViewport':
       await page.setViewportSize({ width: step.width, height: step.height });
       return;
+    case 'expectScreenshot': {
+      const opts = { animations: 'disabled' as const, caret: 'hide' as const, mask: [page.locator('input[type="password"]')], timeout };
+      const png = loc ? await loc.first().screenshot(opts) : await page.screenshot({ ...opts, fullPage: step.fullPage ?? false });
+      const max = step.maxDiffRatio ?? 0.01;
+      const r = await ctx.visualCheck(step.name, png, max, step.threshold ?? 0.1);
+      if (r.status === 'size-changed') throw new StepFailure(`Screenshot "${step.name}" has a different size than its baseline`, 'assertion', 'same size as the baseline', 'different width/height');
+      if (r.status === 'changed') {
+        throw new StepFailure(`Screenshot "${step.name}" differs from its baseline`, 'assertion', `≤ ${(max * 100).toFixed(2)}% of pixels changed`, `${((r.diffRatio ?? 1) * 100).toFixed(2)}% changed (see the diff image)`);
+      }
+      return;
+    }
     case 'request': {
       const url = new URL(step.path, ctx.baseURL);
       if (url.origin !== new URL(ctx.baseURL).origin) throw new StepFailure(`Requests may only target ${new URL(ctx.baseURL).origin}`, 'internal', 'same origin as baseURL', url.origin);

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { AlertTriangle, ArrowDownUp, FileInput, FileSearch, PlayCircle, Lightbulb, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowDownUp, FileInput, FileSearch, PlayCircle, Sparkles, Lightbulb, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { api, type ApiError, type ImportResult, type RequirementDTO, type SuggestedTest } from '../lib/api';
 import { useProject } from '../lib/project';
 import { useAsync } from '../lib/useAsync';
@@ -243,6 +243,40 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
+function AiDraftButton({ req }: { req: RequirementDTO }) {
+  const { projectId, reloadProject } = useProject();
+  const toast = useToast();
+  const status = useAsync(() => api.aiStatus(), []);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const configured = status.data?.configured ?? false;
+  return (
+    <span className="inline-flex flex-col">
+      <Button
+        icon={<Sparkles className="size-3.5" aria-hidden />}
+        loading={busy}
+        disabled={!configured || !projectId || req.acceptanceCriteria.length === 0}
+        title={!configured ? 'Set ANTHROPIC_API_KEY before starting kiroproof serve to enable this.' : req.acceptanceCriteria.length === 0 ? 'Add acceptance criteria first.' : `Sends this requirement and the app's button/label names to Anthropic (${status.data?.model}).`}
+        onClick={async () => {
+          if (!projectId) return;
+          setBusy(true);
+          try {
+            const r = await api.aiTests(projectId, req.id);
+            setNote(`${r.added.length} draft(s) added as skipped tests${r.rejected.length ? `; ${r.rejected.length} rejected by validation (${r.rejected.map((x) => x.reason).join('; ')})` : ''}. Review them before removing "skip".`);
+            await reloadProject();
+          } catch (e) {
+            toast.push({ tone: 'error', title: 'AI drafting failed', body: (e as ApiError).message });
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >Draft tests with Claude</Button>
+      {note && <span className="text-[11.5px] text-muted mt-1 max-w-xs">{note}</span>}
+      {!configured && status.data && <span className="text-[11px] text-muted mt-1">Optional · needs ANTHROPIC_API_KEY</span>}
+    </span>
+  );
+}
+
 /** Testability is derived from stored facts only: ambiguity flags, linked tests and criteria coverage. */
 function testability(req: RequirementDTO): { label: string; tone: 'ok' | 'warn' | 'bad'; why: string } {
   const untested = req.criteria.filter((c) => c.status === 'untested').length;
@@ -367,6 +401,7 @@ function RequirementDetail({ req, onClose }: { req: RequirementDTO; onClose: () 
           <div className="flex flex-wrap gap-2 pt-2 border-t border-line">
             <Button icon={<Pencil className="size-3.5" aria-hidden />} onClick={() => setEditing(true)}>Edit</Button>
             <Button icon={<Lightbulb className="size-3.5" aria-hidden />} onClick={() => setSuggesting(true)}>Generate suggested tests</Button>
+            <AiDraftButton req={req} />
             {inConfig && <Button variant="danger" icon={<Trash2 className="size-3.5" aria-hidden />} onClick={() => setDeleting(true)}>Delete</Button>}
           </div>
         </div>

@@ -55,6 +55,18 @@ describe('kiroproof CLI', () => {
     expect(run(['verify', '-p', dir, '--tag', 'no-such-tag']).status).toBe(2);
   });
 
+  it('report --pdf writes a real PDF; mutate without --yes only previews', () => {
+    const pdf = path.join(tmpDir('kp-pdf-'), 'r.pdf');
+    const r = run(['report', '-p', dir, '--latest', '--pdf', pdf]);
+    expect(r.status).toBe(0);
+    expect(fs.readFileSync(pdf).subarray(0, 5).toString()).toBe('%PDF-');
+    const before = fs.readFileSync(path.join(dir, 'public', 'js', 'store.js'), 'utf8');
+    const m = run(['mutate', '-p', dir, '--file', 'public/js/store.js', '--limit', '3']);
+    expect(m.status).toBe(0);
+    expect(m.stdout).toContain('Nothing was changed');
+    expect(fs.readFileSync(path.join(dir, 'public', 'js', 'store.js'), 'utf8')).toBe(before);
+  });
+
   it('report, requirements, history and compare read stored runs', () => {
     expect(run(['report', '-p', dir]).stdout).toContain('Overall result');
     const reqs = JSON.parse(run(['requirements', '-p', dir, '--json']).stdout);

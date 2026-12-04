@@ -150,6 +150,9 @@ export const api = {
   suggestions: (id: string, reqId: string) =>
     request<{ requirementId: string; ambiguities: Ambiguity[]; suggestions: SuggestedTest[]; note: string }>('POST', `/api/projects/${enc(id)}/requirements/${enc(reqId)}/suggestions`),
   addTests: (id: string, reqId: string, tests: unknown[]) => request<{ added: string[] }>('POST', `/api/projects/${enc(id)}/requirements/${enc(reqId)}/tests`, { tests, markSkipped: true }),
+  audit: () => request<{ readOnly: boolean; entries: { at: string; user: string; source: string; action: string; result: number | string; project?: string }[] }>('GET', '/api/audit'),
+  aiStatus: () => request<{ configured: boolean; model: string }>('GET', '/api/ai/status'),
+  aiTests: (id: string, reqId: string) => request<{ model: string; added: string[]; rejected: { name: string; reason: string }[]; inventorySize: number }>('POST', `/api/projects/${enc(id)}/requirements/${enc(reqId)}/ai-tests`),
   importCandidates: (id: string) => request<{ path: string; kind: 'kiro-spec' | 'markdown'; imported: boolean }[]>('GET', `/api/projects/${enc(id)}/import/candidates`),
   importPreview: (id: string, path: string) => request<ImportResult>('POST', `/api/projects/${enc(id)}/import/preview`, { path }),
   importSource: (id: string, path: string) => request<{ ok: true }>('POST', `/api/projects/${enc(id)}/import`, { path }),

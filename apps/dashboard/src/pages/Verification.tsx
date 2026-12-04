@@ -93,7 +93,10 @@ export function Verification() {
             <Mono className="text-muted">{report.data.runId}</Mono>
             {report.data.label && <span className="text-[13px]">“{report.data.label}”</span>}
             <span className="text-[13px] text-muted">{dateTime(report.data.startedAt)} · {duration(report.data.durationMs)} · via {report.data.trigger}</span>
-            <a className="ml-auto inline-flex items-center gap-1 text-[13px] text-accent hover:underline" href={api.fileUrl(projectId, report.data.runId, 'report.html')} target="_blank" rel="noreferrer"><ExternalLink className="size-3.5" aria-hidden />HTML report</a>
+            <span className="ml-auto flex items-center gap-3">
+              <a className="inline-flex items-center gap-1 text-[13px] text-accent hover:underline" href={api.fileUrl(projectId, report.data.runId, 'report.html')} target="_blank" rel="noreferrer"><ExternalLink className="size-3.5" aria-hidden />HTML report</a>
+              <a className="inline-flex items-center gap-1 text-[13px] text-accent hover:underline" href={`/api/projects/${encodeURIComponent(projectId)}/runs/${encodeURIComponent(report.data.runId)}/report.pdf`}><ExternalLink className="size-3.5" aria-hidden />PDF</a>
+            </span>
           </div>
           <dl className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-2">
             {([

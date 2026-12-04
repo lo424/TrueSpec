@@ -90,3 +90,25 @@ describe('project and run API', () => {
     expect(s.suggestions[0].suggested).toBe(true);
   });
 });
+
+describe('team mode: audit log and read-only viewer', () => {
+  it('records state-changing requests in the audit log', async () => {
+    await post('/api/preferences', { defaultHeadless: true }, { ...H, 'content-type': 'application/json' }).catch(() => undefined);
+    await app.inject({ method: 'PUT', url: '/api/preferences', headers: { ...H, 'content-type': 'application/json' }, payload: JSON.stringify({ defaultHeadless: true }) });
+    const audit = (await get('/api/audit')).json() as { readOnly: boolean; entries: { action: string; result: number; source: string; user: string }[] };
+    expect(audit.readOnly).toBe(false);
+    const e = audit.entries.find((x) => x.action === 'PUT /api/preferences');
+    expect(e).toMatchObject({ source: 'dashboard', result: 200 });
+    expect(e!.user.length).toBeGreaterThan(0);
+  });
+
+  it('refuses every change in read-only mode but still serves data', async () => {
+    const viewer = await createServer({ readOnly: true });
+    const res = await viewer.inject({ method: 'PUT', url: '/api/preferences', headers: { host: 'localhost:4317', 'content-type': 'application/json' }, payload: '{"defaultHeadless":false}' });
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error.message).toMatch(/read-only/);
+    expect((await viewer.inject({ method: 'GET', url: '/api/state', headers: { host: 'localhost:4317' } })).statusCode).toBe(200);
+    expect((await viewer.inject({ method: 'GET', url: '/api/audit', headers: { host: 'localhost:4317' } })).json().readOnly).toBe(true);
+    await viewer.close();
+  });
+});

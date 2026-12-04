@@ -102,6 +102,21 @@ export const stepSchema = z.discriminatedUnion('action', [
     expectBodyContains: z.string().max(2000).optional(),
     ...base,
   }),
+  /**
+   * Visual regression check against a stored baseline image (.kiroproof/baselines/<browser>/<test>-<name>.png).
+   * With no baseline yet, the current image becomes the baseline and the result says so — nothing is compared.
+   */
+  z.strictObject({
+    action: z.literal('expectScreenshot'),
+    name: z.string().regex(/^[A-Za-z0-9_-]{1,60}$/),
+    target: locatorSchema.optional(),
+    fullPage: z.boolean().optional(),
+    /** Maximum share of changed pixels (0–1). Default 0.01 (1 %). */
+    maxDiffRatio: z.number().min(0).max(1).optional(),
+    /** Per-pixel colour tolerance (0–1). Default 0.1. */
+    threshold: z.number().min(0).max(1).optional(),
+    ...base,
+  }),
   /** Performance budget for the current page, measured with the browser's own Performance APIs. */
   z
     .strictObject({
@@ -161,7 +176,7 @@ export const configSchema = z
     requirementSources: z.array(z.string().min(1).max(500)).max(50).default([]),
     browser: z
       .strictObject({
-        name: z.literal('chromium').default('chromium'),
+        name: z.enum(['chromium', 'firefox', 'webkit']).default('chromium'),
         headless: z.boolean().default(true),
         viewport: z.strictObject({ width: z.number().int().min(320).max(3840), height: z.number().int().min(320).max(2160) }).default({ width: 1280, height: 800 }),
       })
@@ -182,6 +197,14 @@ export const configSchema = z
       .default({ screenshots: 'on-failure', trace: 'on-failure', retainRuns: 50 }),
     retries: z.number().int().min(0).max(3).default(0),
     allowDestructive: z.boolean().default(false),
+    /** Post a summary to a webhook (Slack/Teams/Discord-compatible "text" field) when a run finishes. */
+    notifications: z
+      .strictObject({
+        /** Name of the KIROPROOF_* environment variable that holds the webhook URL — never the URL itself. */
+        webhookEnv: z.string().regex(/^KIROPROOF_[A-Z0-9_]+$/, 'Webhook URLs must come from a KIROPROOF_* environment variable'),
+        on: z.array(z.enum(['passed', 'failed', 'error', 'cancelled'])).min(1).default(['failed', 'error']),
+      })
+      .optional(),
     requirements: z.array(requirementSchema).max(1000).default([]),
   })
   .superRefine((cfg, ctx) => {

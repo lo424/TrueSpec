@@ -1,4 +1,4 @@
-import type { Priority, RequirementCategory, StepAction } from './schema.js';
+import type { Locator, Priority, RequirementCategory, StepAction } from './schema.js';
 
 export type TestStatus = 'passed' | 'failed' | 'skipped' | 'error' | 'not-run';
 export type StepStatus = 'passed' | 'failed' | 'error' | 'not-run';
@@ -40,6 +40,11 @@ export interface FailureInfo {
   url?: string;
   kind: 'assertion' | 'timeout' | 'navigation' | 'browser' | 'internal';
   transient: boolean;
+  /**
+   * When the step's target matched nothing: similar elements found on the page, as replacement locators to review.
+   * Never applied automatically.
+   */
+  suggestedLocators?: { locator: Locator; found: string; score: number }[];
 }
 
 export interface ConsoleEntry {
@@ -93,6 +98,8 @@ export interface TestResult {
   accessibility?: { violations: A11yViolation[]; failOn: string[] };
   /** Browser Performance API readings for the last page the test was on (absent if no http page was loaded). */
   performance?: PerformanceMetrics;
+  /** Visual comparisons made by expectScreenshot steps in this test. */
+  visual?: VisualResult[];
   reproduction: string[];
   /** Plain-language statement of what this test does and does not prove. */
   scope: string;
@@ -230,4 +237,17 @@ export interface PerformanceMetrics {
   transferBytes?: number;
   /** Number of resource requests the page reported */
   resources?: number;
+}
+
+export interface VisualResult {
+  name: string;
+  /** created: no baseline existed, so the current image became it (nothing was compared). */
+  status: 'matched' | 'changed' | 'created' | 'updated' | 'size-changed';
+  diffRatio?: number;
+  maxDiffRatio: number;
+  /** Project-relative path of the baseline image. */
+  baseline: string;
+  /** Run-relative evidence paths. */
+  actual?: string;
+  diff?: string;
 }

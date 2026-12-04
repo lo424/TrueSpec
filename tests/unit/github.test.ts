@@ -11,7 +11,7 @@ describe('GitHub links', () => {
   it('treats non-GitHub input as a folder path (null)', () => {
     expect(parseGitHubUrl('C:/code/app')).toBeNull();
     expect(parseGitHubUrl('http://github.com/a/b')).toBeNull();
-    expect(parseGitHubUrl('https://gitlab.com/a/b')).toBeNull();
+    expect(parseGitHubUrl('https://codeberg.org/a/b')).toBeNull();
     expect(parseGitHubUrl('https://github.com.evil.example/a/b')).toBeNull();
   });
 
@@ -26,5 +26,15 @@ describe('GitHub links', () => {
 
   it('clones into a predictable folder under KIROPROOF_HOME', () => {
     expect(githubCloneDir({ owner: 'a', repo: 'b', ref: 'feat/x' })).toMatch(/repos[\\/]a__b__feat_x$/);
+  });
+});
+
+describe('GitLab and Bitbucket links', () => {
+  it('parses repository and branch links on each host', () => {
+    expect(parseGitHubUrl('https://gitlab.com/group/project')).toEqual({ host: 'gitlab.com', owner: 'group', repo: 'project' });
+    expect(parseGitHubUrl('https://gitlab.com/group/project/-/tree/dev')).toEqual({ host: 'gitlab.com', owner: 'group', repo: 'project', ref: 'dev' });
+    expect(parseGitHubUrl('https://bitbucket.org/team/app/src/main')).toEqual({ host: 'bitbucket.org', owner: 'team', repo: 'app', ref: 'main' });
+    expect(() => parseGitHubUrl('https://gitlab.com/group/project/tree/dev')).toThrow();
+    expect(githubCloneDir({ host: 'gitlab.com', owner: 'g', repo: 'p' })).toMatch(/gitlab__g__p$/);
   });
 });

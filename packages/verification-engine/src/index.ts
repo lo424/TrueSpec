@@ -10,3 +10,8 @@ export function chromiumStatus(): { installed: boolean; path: string } {
   const p = chromium.executablePath();
   return { installed: fs.existsSync(p), path: p };
 }
+export { renderReportPdf } from './pdf.js';
+export { notificationPayload, webhookAllowed } from './notify.js';
+export { similarity, suggestLocators } from './heal.js';
+export { collectPageInventory } from './heal.js';
+export { generateMutants, runMutationTesting, type MutationReport } from './mutation.js';

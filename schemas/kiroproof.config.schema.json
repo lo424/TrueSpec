@@ -52,7 +52,11 @@
         "name": {
           "default": "chromium",
           "type": "string",
-          "const": "chromium"
+          "enum": [
+            "chromium",
+            "firefox",
+            "webkit"
+          ]
         },
         "headless": {
           "default": true,
@@ -158,6 +162,36 @@
     "allowDestructive": {
       "default": false,
       "type": "boolean"
+    },
+    "notifications": {
+      "type": "object",
+      "properties": {
+        "webhookEnv": {
+          "type": "string",
+          "pattern": "^KIROPROOF_[A-Z0-9_]+$"
+        },
+        "on": {
+          "default": [
+            "failed",
+            "error"
+          ],
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "error",
+              "cancelled"
+            ]
+          }
+        }
+      },
+      "required": [
+        "webhookEnv"
+      ],
+      "additionalProperties": false
     },
     "requirements": {
       "default": [],
@@ -2624,6 +2658,138 @@
                         "required": [
                           "action",
                           "path"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "action": {
+                            "type": "string",
+                            "const": "expectScreenshot"
+                          },
+                          "name": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,60}$"
+                          },
+                          "target": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 40
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "exact": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "role"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "exact": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "testId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  }
+                                },
+                                "required": [
+                                  "testId"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "exact": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "placeholder": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  }
+                                },
+                                "required": [
+                                  "placeholder"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "fullPage": {
+                            "type": "boolean"
+                          },
+                          "maxDiffRatio": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "threshold": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "timeout": {
+                            "type": "integer",
+                            "minimum": 100,
+                            "maximum": 120000
+                          }
+                        },
+                        "required": [
+                          "action",
+                          "name"
                         ],
                         "additionalProperties": false
                       },

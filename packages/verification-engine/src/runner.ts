@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium, errors as pwErrors, type Browser, type BrowserContext, type Page } from 'playwright';
+import { chromium, firefox, webkit, errors as pwErrors, type Browser, type BrowserContext, type Page } from 'playwright';
 import {
   KIROPROOF_VERSION,
   KiroProofError,
@@ -25,6 +25,7 @@ import {
   writeJsonAtomic,
   type A11yViolation,
   type PerformanceMetrics,
+  type VisualResult,
   type Attempt,
   type ConsoleEntry,
   type Evidence,
@@ -39,6 +40,9 @@ import {
   type TestResult,
 } from '@kiroproof/core';
 import { renderHtmlReport } from '@kiroproof/report-generator';
+import { sendNotification } from './notify.js';
+import { compareImages } from './visual.js';
+import { suggestLocators } from './heal.js';
 import { StepFailure, describeStep, executeStep, measurePerformance, valueIsSecret } from './steps.js';
 
 export type RunEvent =
@@ -58,6 +62,10 @@ export interface RunOptions {
   onEvent?: (e: RunEvent) => void;
   /** Overrides config.browser.headless (e.g. `--headed`). */
   headless?: boolean;
+  /** Overrides config.browser.name (e.g. `--browser firefox`). */
+  browser?: BrowserName;
+  /** Replace visual baselines with the current screenshots instead of comparing (`--update-baselines`). */
+  updateBaselines?: boolean;
   /** Called synchronously with the run ID as soon as it is allocated. */
   onRunId?: (runId: string) => void;
 }
@@ -113,15 +121,19 @@ async function preflight(baseURL: string, timeout: number): Promise<RunError | n
   }
 }
 
-async function launch(headless: boolean): Promise<Browser> {
+export type BrowserName = 'chromium' | 'firefox' | 'webkit';
+const BROWSERS = { chromium, firefox, webkit } as const;
+const LABEL: Record<BrowserName, string> = { chromium: 'Chromium', firefox: 'Firefox', webkit: 'WebKit' };
+
+async function launch(name: BrowserName, headless: boolean): Promise<Browser> {
   try {
-    return await chromium.launch({ headless });
+    return await BROWSERS[name].launch({ headless });
   } catch (e) {
     const msg = (e as Error).message;
     if (/Executable doesn't exist|browserType.launch: .*not found|install/i.test(msg)) {
-      throw new KiroProofError('BROWSER_MISSING', 'Chromium for Playwright is not installed', 'Run: npx playwright install chromium');
+      throw new KiroProofError('BROWSER_MISSING', `${LABEL[name]} for Playwright is not installed`, `Run: npx playwright install ${name}`);
     }
-    throw new KiroProofError('BROWSER_CRASHED', `Could not launch Chromium: ${redact(msg.split('\n')[0] ?? msg)}`, 'Run "kiroproof doctor" to diagnose.');
+    throw new KiroProofError('BROWSER_CRASHED', `Could not launch ${LABEL[name]}: ${redact(msg.split('\n')[0] ?? msg)}`, 'Run "kiroproof doctor" to diagnose.');
   }
 }
 
@@ -173,6 +185,7 @@ export async function runVerification(opts: RunOptions): Promise<RunReport> {
   };
 
   const headless = opts.headless ?? config.browser.headless;
+  const browserName: BrowserName = opts.browser ?? config.browser.name;
   const results = new Map<string, TestResult>();
   const notRun = (p: PlannedTest, reason?: string): TestResult => ({
     id: p.test.id,
@@ -202,7 +215,7 @@ export async function runVerification(opts: RunOptions): Promise<RunReport> {
     configHash: project.configHash,
     selection: { testIds: opts.testIds?.length ? opts.testIds : null },
     startedAt,
-    environment: { kiroproofVersion: KIROPROOF_VERSION, node: process.version, platform: `${process.platform}-${process.arch}`, browser: 'chromium', headless },
+    environment: { kiroproofVersion: KIROPROOF_VERSION, node: process.version, platform: `${process.platform}-${process.arch}`, browser: browserName, headless },
     ...(previousRunId ? { previousRunId } : {}),
     ...(source ? { source } : {}),
   };
@@ -255,9 +268,9 @@ export async function runVerification(opts: RunOptions): Promise<RunReport> {
     if (runError) log('error', runError.message);
     if (!runError) {
       try {
-        browser = await launch(headless);
+        browser = await launch(browserName, headless);
         base.environment.browserVersion = browser.version();
-        log('info', `Launched Chromium ${browser.version()} (${headless ? 'headless' : 'headed'})`);
+        log('info', `Launched ${LABEL[browserName]} ${browser.version()} (${headless ? 'headless' : 'headed'})`);
       } catch (e) {
         const err = e instanceof KiroProofError ? e : new KiroProofError('BROWSER_CRASHED', String(e));
         runError = { code: err.code, message: err.message, ...(err.hint ? { hint: err.hint } : {}) };
@@ -277,7 +290,7 @@ export async function runVerification(opts: RunOptions): Promise<RunReport> {
         if (!browser || !browser.isConnected()) {
           log('warn', 'Browser not connected; relaunching');
           try {
-            browser = await launch(headless);
+            browser = await launch(browserName, headless);
           } catch (e) {
             const err = e as KiroProofError;
             runError = { code: err.code ?? 'BROWSER_CRASHED', message: err.message, ...(err.hint ? { hint: err.hint } : {}) };
@@ -328,6 +341,11 @@ export async function runVerification(opts: RunOptions): Promise<RunReport> {
   }
   log('info', `Run ${runId} finished: ${status} (${summary.passed} passed, ${summary.failed} failed, ${summary.error} error, ${summary.skipped} skipped, ${summary.notRun} not run)`);
   emit({ type: 'run-finished', runId, status, summary, durationMs: report.durationMs });
+  if (config.notifications && (config.notifications.on as string[]).includes(status)) {
+    const url = process.env[config.notifications.webhookEnv];
+    if (url) await sendNotification(url, report, (level, msg) => log(level, msg));
+    else log('warn', `Notification skipped: ${config.notifications.webhookEnv} is not set`);
+  }
   try {
     applyRetention(project.dir, config.evidence.retainRuns);
   } catch {
@@ -383,6 +401,7 @@ async function runTestOnce(
   let failure: FailureInfo | undefined;
   let a11y: TestResult['accessibility'];
   let perf: TestResult['performance'];
+  const visual: VisualResult[] = [];
   const hasSecrets = test.steps.some(valueIsSecret);
   // Traces record typed values, so they are disabled for tests that type secrets.
   const traceMode = hasSecrets ? 'off' : config.evidence.trace;
@@ -476,6 +495,40 @@ async function runTestOnce(
       recordPerformance: async (m: PerformanceMetrics) => {
         perf = m;
       },
+      visualCheck: async (name: string, png: Buffer, maxDiffRatio: number, threshold: number): Promise<VisualResult> => {
+        const engine = opts.browser ?? config.browser.name;
+        const projectRoot = path.resolve(opts.projectDir);
+        const baseDir = path.join(projectRoot, '.kiroproof', 'baselines', engine);
+        // Baselines are per browser engine and per test (not per retry attempt).
+        const rel = toPosix(path.join('.kiroproof', 'baselines', engine, `${safeFileName(test.id)}-${name}.png`));
+        const file = path.join(projectRoot, rel);
+        let res: VisualResult;
+        if (!fs.existsSync(file) || opts.updateBaselines) {
+          const existed = fs.existsSync(file);
+          fs.mkdirSync(baseDir, { recursive: true });
+          fs.writeFileSync(file, png);
+          res = { name, status: existed ? 'updated' : 'created', maxDiffRatio, baseline: rel };
+        } else {
+          const cmp = compareImages(fs.readFileSync(file), png, threshold);
+          const status: VisualResult['status'] = !cmp.sameSize ? 'size-changed' : cmp.diffRatio > maxDiffRatio ? 'changed' : 'matched';
+          res = { name, status, diffRatio: Math.round(cmp.diffRatio * 1e5) / 1e5, maxDiffRatio, baseline: rel };
+          if (status !== 'matched') {
+            const actualRel = toPosix(path.join('screenshots', `${fileBase}-${name}-actual.png`));
+            fs.mkdirSync(path.join(dir, 'screenshots'), { recursive: true });
+            fs.writeFileSync(path.join(dir, actualRel), png);
+            addEvidence({ type: 'screenshot', path: actualRel, contentType: 'image/png', description: `Visual check "${name}": current screenshot` });
+            res.actual = actualRel;
+            if (cmp.diffPng) {
+              const diffRel = toPosix(path.join('screenshots', `${fileBase}-${name}-diff.png`));
+              fs.writeFileSync(path.join(dir, diffRel), cmp.diffPng);
+              addEvidence({ type: 'screenshot', path: diffRel, contentType: 'image/png', description: `Visual check "${name}": changed pixels in red (${(cmp.diffRatio * 100).toFixed(2)}%)` });
+              res.diff = diffRel;
+            }
+          }
+        }
+        visual.push(res);
+        return res;
+      },
     };
 
     const deadline = t0 + config.timeouts.test;
@@ -504,6 +557,11 @@ async function runTestOnce(
           kind: f.kind,
           transient: f.transient,
         };
+        // Self-healing hint: if the target is gone, look for similar elements and suggest (never apply) a locator.
+        if ('target' in step && step.target && page && (f.kind === 'assertion' || f.kind === 'timeout') && /no matching|waiting for|Timeout/i.test(`${f.actual ?? ''} ${f.message}`)) {
+          const suggestions = await suggestLocators(page, step.target).catch(() => []);
+          if (suggestions.length) failure.suggestedLocators = suggestions;
+        }
         if (config.evidence.screenshots !== 'off') await takeScreenshot('failure', `Page at failure: ${steps[i]!.summary}`, false, i);
         break;
       }
@@ -568,6 +626,7 @@ async function runTestOnce(
     network,
     ...(a11y ? { accessibility: a11y } : {}),
     ...(perf ? { performance: perf } : {}),
+    ...(visual.length ? { visual } : {}),
     reproduction,
     scope: scopeFor(test, config.baseURL),
   };
