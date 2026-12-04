@@ -64,7 +64,7 @@ test('first run → failure evidence → fix → passing rerun → history compa
 
   // Requirements page reflects the config + imported ambiguous requirement.
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Requirements' }).click();
-  await expect(page.getByRole('row', { name: /REQ-010.*ambiguous/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /REQ-010.*Responsiveness.*TEST-013/ })).toBeVisible();
 
   // Start a run from the Overview and watch real progress.
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Overview' }).click();

@@ -73,4 +73,9 @@ The dashboard has no serious or critical automated accessibility violations.
 - Category: functional
 - Priority: low
 
-The dashboard should feel fast and user-friendly.
+The assignment form is usable within 1.5 seconds of opening the dashboard, a new assignment appears in the list within 500 ms of submitting it, and an assignment can be added using only the keyboard.
+
+### Acceptance criteria
+- The page finishes loading and the "Add assignment" button is visible within 1500 ms of navigating to the dashboard.
+- After a valid assignment is submitted, it appears in the assignment list within 500 ms.
+- An assignment can be created using only the keyboard: Tab moves from Title to Course to Due date, and pressing Enter in the form submits it.

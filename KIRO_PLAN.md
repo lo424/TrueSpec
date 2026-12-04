@@ -93,7 +93,9 @@ npm run demo
 6. `git diff examples/` shows Kiro's real fix; paste it into the write-up. Commit the *fixed* `store.js`. The broken variant stays in `demo/store.buggy.js`, so anyone can re-run the demo with `npm run demo:break`.
 
 ## Step 4b — Close a criteria gap with Kiro (~2–4 credits, recommended)
-On the Requirements page, `REQ-008` shows **1/2 criteria proven**: no test checks "a due date after 2100 is rejected".
+**Done outside Kiro (Dec 3, Claude Code):** TEST-012 now covers REQ-008 criterion 2, and REQ-010 was rewritten with measurable criteria and TEST-013–015, so every criterion is covered. Skip this step, or use the leftover credits on Step 5 instead.
+
+Original step, for reference: on the Requirements page, `REQ-008` showed **1/2 criteria proven**: no test checked "a due date after 2100 is rejected".
 In Kiro:
 > KiroProof's list_requirements shows REQ-008 acceptance criterion 2 has no test. Add a test TEST-012 to examples/student-dashboard/kiroproof.config.json that covers it (`"criteria": [2]`), following the style of TEST-010, then run_verification and report whether it passes.
 

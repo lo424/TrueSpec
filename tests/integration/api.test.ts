@@ -40,7 +40,7 @@ describe('local security guard', () => {
 });
 
 describe('project and run API', () => {
-  it('adds a project and exposes requirements with ambiguity flags', async () => {
+  it('adds a project and exposes requirements with criteria and ambiguity analysis', async () => {
     const r = await post('/api/projects', { path: dir });
     expect(r.statusCode).toBe(200);
     id = r.json().id;
@@ -48,7 +48,10 @@ describe('project and run API', () => {
     expect(d.valid).toBe(true);
     expect(d.project.name).toBe('Student Assignment Dashboard');
     expect(d.requirements).toHaveLength(10);
-    expect(d.requirements.find((q: { id: string }) => q.id === 'REQ-010').ambiguities.length).toBeGreaterThan(0);
+    // REQ-010 was rewritten with measurable targets, so it must no longer be flagged (ambiguity rules are unit-tested).
+    const r10 = d.requirements.find((q: { id: string }) => q.id === 'REQ-010');
+    expect(r10.ambiguities).toEqual([]);
+    expect(r10.criteria.map((c: { testIds: string[] }) => c.testIds)).toEqual([['TEST-013'], ['TEST-014'], ['TEST-015']]);
   });
 
   it('starts a run, prevents concurrent runs, and stores the report', async () => {

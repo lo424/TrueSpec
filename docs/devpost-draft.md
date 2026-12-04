@@ -19,7 +19,7 @@ KiroProof connects **requirements → executable browser checks → recorded evi
 
 - **Reads your spec.** Imports Kiro `requirements.md` files (EARS acceptance criteria), plain Markdown or JSON, and auto-detects every `.kiro/specs/*` in a project. Vague requirements like "should feel fast" are flagged as unverifiable instead of being silently "passed".
 - **Verifies in a real browser.** Declarative test steps (no JavaScript) run in isolated Chromium contexts via Playwright, with accessibility scanning (axe-core).
-- **Proves each acceptance criterion.** Every test declares which criteria it covers, so you see "REQ-008: 1/2 criteria proven" rather than a misleading green check.
+- **Proves each acceptance criterion.** Every test declares which criteria it covers, so a requirement whose tests pass but whose criteria are not all tested shows as "Partially verified", never as a misleading green check.
 - **Records evidence.** Failed step, expected vs actual, screenshot (password fields masked), console errors, failed requests, Playwright trace, reproduction steps, and a note on what the test *doesn't* prove.
 - **Closes the loop with Kiro over MCP.** Kiro can run verification, fetch the failure evidence (the screenshot arrives as an image), fix the code, record the repair and re-run. A repair only counts as **verified** when a later run passes.
 - **Works everywhere you are.** Dashboard with live progress and run comparison, CLI with CI exit codes, JUnit XML and GitHub step summaries, and a self-contained HTML report you can send to anyone.
@@ -68,7 +68,7 @@ typescript · node.js · playwright · chromium · axe-core · model-context-pro
 
 ## Video script checklist (≤ 3:00, public YouTube)
 1. **0:00 Problem.** Add an assignment, refresh, it's gone.
-2. **0:20 Spec → KiroProof.** Requirements page: criteria proven counts, the "feel fast" ambiguity flag, REQ-008 at 1/2.
+2. **0:20 Spec → KiroProof.** Requirements page: criteria proven counts, coverage bar, and REQ-010 rewritten from "feel fast" to measurable targets.
 3. **0:50 Verify.** Live progress → 3 failing → TEST-007 evidence.
 4. **1:25 Kiro over MCP.** Tool calls, the screenshot arriving in Kiro, the fix, the re-run.
 5. **2:20 Proof.** All passed, Compare shows 3 newly passing, repairs show Verified passing, REQ-008 at 2/2 (if you did step 4b).

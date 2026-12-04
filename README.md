@@ -111,7 +111,7 @@ npm run setup          # downloads Chromium for Playwright, then builds everythi
 npm run demo           # starts the example app (:4400) and the dashboard (:4317); Ctrl+C stops both
 ```
 
-Open http://localhost:4317 → **Open example project** → **Run verification**. Every test passes, but look at `REQ-008` on the Requirements page: its tests pass, yet only **1 of 2** acceptance criteria has a test, so it shows as **Partially verified**, not Verified. KiroProof shows the gap instead of hiding it.
+Open http://localhost:4317 → **Open example project** → **Run verification**. All 15 tests pass and every acceptance criterion is linked to a test. Open `REQ-010` to see how a once-vague requirement ("should feel fast and user-friendly") was rewritten with measurable targets: 1.5 s to a usable form, 500 ms to list a new assignment, and keyboard-only entry. If tests pass but a criterion has no test, KiroProof shows the requirement as **Partially verified**, never as Verified.
 
 Now break it on purpose and verify again (in a second terminal):
 
@@ -195,13 +195,13 @@ Tools: `run_verification`, `get_latest_report`, `get_test_details`, `get_failure
 
 ## Example project
 
-[`examples/student-dashboard`](examples/student-dashboard) — a dependency-free Student Assignment Dashboard (create, edit, filter, complete, persistence, validation, overdue, invalid dates) with 10 requirements (one deliberately ambiguous) and 11 tests. `demo/store.buggy.js` is the clearly-labelled broken variant.
+[`examples/student-dashboard`](examples/student-dashboard) — a dependency-free Student Assignment Dashboard (create, edit, filter, complete, persistence, validation, overdue, invalid dates) with 10 requirements, 15 tests and 9 acceptance criteria, each criterion linked to a test (including measurable load-time, update-time and keyboard criteria for REQ-010). `demo/store.buggy.js` is the clearly-labelled broken variant.
 
 ## Testing
 
 ```bash
 npm run typecheck && npm run lint
-npm test               # 93 Vitest unit + integration tests (real Chromium, real MCP client, real CLI process)
+npm test               # 113 Vitest unit, property-based and integration tests (real Chromium, real MCP client, real CLI process)
 npm run test:e2e       # Playwright: dashboard flow incl. broken → fixed → compare, keyboard and mobile
 ```
 

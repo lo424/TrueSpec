@@ -84,7 +84,7 @@ export function Welcome() {
           <section className="rounded-xl border border-line bg-card p-5 flex flex-col" aria-labelledby="example-heading">
             <h2 id="example-heading" className="font-semibold mb-1 flex items-center gap-2"><FlaskConical className="size-4 text-accent" aria-hidden />Try the example</h2>
             <p className="text-[13px] text-muted">
-              The Student Assignment Dashboard ships with 10 requirements and 11 tests. Start it with <code className="font-mono text-fg">npm run example</code>, then open it here and run verification.
+              The Student Assignment Dashboard ships with 10 requirements and 15 tests. Start it with <code className="font-mono text-fg">npm run example</code>, then open it here and run verification.
             </p>
             <div className="mt-auto pt-4">
               <Button

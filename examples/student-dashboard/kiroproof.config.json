@@ -743,6 +743,63 @@
               "count": 0
             }
           ]
+        },
+        {
+          "id": "TEST-012",
+          "name": "Reject a due date after 2100",
+          "criteria": [
+            2
+          ],
+          "expected": "A date error is shown and nothing is added.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Far Future Essay"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "History"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2101-01-01"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "expectText",
+              "target": "#due-error",
+              "text": "Enter a valid due date"
+            },
+            {
+              "action": "expectCount",
+              "target": {
+                "testId": "assignment-item"
+              },
+              "count": 0
+            }
+          ]
         }
       ]
     },
@@ -767,6 +824,204 @@
                 "serious",
                 "critical"
               ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-010",
+      "title": "Responsiveness",
+      "category": "functional",
+      "priority": "low",
+      "tests": [
+        {
+          "id": "TEST-013",
+          "name": "Form is usable within 1.5 s of navigation",
+          "criteria": [
+            1
+          ],
+          "expected": "The page loads and the Add assignment button is visible within 1500 ms.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/",
+              "timeout": 1500
+            },
+            {
+              "action": "expectVisible",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              },
+              "timeout": 1500
+            }
+          ]
+        },
+        {
+          "id": "TEST-014",
+          "name": "New assignment is listed within 500 ms",
+          "criteria": [
+            2
+          ],
+          "expected": "The submitted assignment is visible in the list within 500 ms of clicking Add assignment.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Timing Check"
+            },
+            {
+              "action": "select",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "Calculus"
+            },
+            {
+              "action": "fill",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2030-05-01"
+            },
+            {
+              "action": "click",
+              "target": {
+                "role": "button",
+                "name": "Add assignment"
+              }
+            },
+            {
+              "action": "expectVisible",
+              "target": {
+                "text": "Timing Check"
+              },
+              "timeout": 500
+            }
+          ]
+        },
+        {
+          "id": "TEST-015",
+          "name": "Add an assignment using only the keyboard",
+          "criteria": [
+            3
+          ],
+          "expected": "Tab order is Title, Course, Due date; Enter in the Due date field submits the form and the assignment is listed.",
+          "steps": [
+            {
+              "action": "navigate",
+              "path": "/"
+            },
+            {
+              "action": "press",
+              "key": "Tab"
+            },
+            {
+              "action": "press",
+              "key": "L"
+            },
+            {
+              "action": "press",
+              "key": "a"
+            },
+            {
+              "action": "press",
+              "key": "b"
+            },
+            {
+              "action": "expectValue",
+              "target": {
+                "label": "Title",
+                "exact": true
+              },
+              "value": "Lab"
+            },
+            {
+              "action": "press",
+              "key": "Tab"
+            },
+            {
+              "action": "press",
+              "key": "B"
+            },
+            {
+              "action": "expectValue",
+              "target": {
+                "label": "Course",
+                "exact": true
+              },
+              "value": "Biology"
+            },
+            {
+              "action": "press",
+              "key": "Tab"
+            },
+            {
+              "action": "press",
+              "key": "0"
+            },
+            {
+              "action": "press",
+              "key": "5"
+            },
+            {
+              "action": "press",
+              "key": "0"
+            },
+            {
+              "action": "press",
+              "key": "1"
+            },
+            {
+              "action": "press",
+              "key": "2"
+            },
+            {
+              "action": "press",
+              "key": "0"
+            },
+            {
+              "action": "press",
+              "key": "3"
+            },
+            {
+              "action": "press",
+              "key": "0"
+            },
+            {
+              "action": "expectValue",
+              "target": {
+                "label": "Due date",
+                "exact": true
+              },
+              "value": "2030-05-01"
+            },
+            {
+              "action": "press",
+              "key": "Enter"
+            },
+            {
+              "action": "expectVisible",
+              "target": {
+                "testId": "assignment-item"
+              }
+            },
+            {
+              "action": "expectText",
+              "target": {
+                "testId": "assignment-item"
+              },
+              "text": "Lab"
             }
           ]
         }
