@@ -35,8 +35,8 @@ export function Card({ title, actions, children, className, padded = true }: { t
   return (
     <section className={cx('rounded-xl border border-line bg-card', className)}>
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-          <h2 className="text-[13px] font-semibold tracking-tight">{title}</h2>
+        <header className="flex items-center justify-between gap-3 border-b kp-stitch px-4 py-3">
+          <h2 className="text-[13.5px] font-semibold tracking-tight">{title}</h2>
           <div className="flex items-center gap-2">{actions}</div>
         </header>
       )}
@@ -84,7 +84,8 @@ export function StatusIcon({ status, className }: { status: string; className?: 
 
 // ---------------------------------------------------------------- Misc
 export function Mono({ children, className }: { children: ReactNode; className?: string }) {
-  return <code className={cx('font-mono text-[12.5px]', className)}>{children}</code>;
+  // IDs and paths: monospace but quiet, so they don't compete with the content around them.
+  return <code className={cx('font-mono text-[12px] font-normal tracking-tight', className)}>{children}</code>;
 }
 
 export function Spinner({ label = 'Loading' }: { label?: string }) {
@@ -300,8 +301,8 @@ export function PageHeader({ title, description, actions }: { title: string; des
   return (
     <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
       <div>
-        <h1 className="text-[20px] font-semibold tracking-tight">{title}</h1>
-        {description && <p className="text-muted text-[13px] mt-0.5">{description}</p>}
+        <h1 className="text-[22px] font-semibold tracking-tight">{title}</h1>
+        {description && <p className="text-muted text-[13px] mt-1 max-w-3xl">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

@@ -60,7 +60,7 @@ test('first run → failure evidence → fix → passing rerun → history compa
   await page.getByLabel('Project folder').fill(projectDir);
   await page.getByRole('button', { name: 'Open project' }).click();
   await expect(page.getByRole('heading', { name: 'Student Assignment Dashboard' })).toBeVisible();
-  await expect(page.getByText('Never verified.')).toBeVisible();
+  await expect(page.getByText('Not verified yet')).toBeVisible();
 
   // Requirements page reflects the config + imported ambiguous requirement.
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Requirements' }).click();
@@ -97,6 +97,8 @@ test('first run → failure evidence → fix → passing rerun → history compa
   fs.copyFileSync(path.join(projectDir, 'demo', 'store.reference.js'), path.join(projectDir, 'public', 'js', 'store.js'));
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Overview' }).click();
   await page.getByRole('button', { name: 'Run verification' }).click();
+  // Starting a run from the Overview moves to Verification; wait for that before going back.
+  await expect(page).toHaveURL(/\/verification/);
   await expect(page.getByRole('button', { name: 'Run verification' })).toBeVisible({ timeout: 90_000 });
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Overview' }).click();
   await expect(page.getByText('All tests passed')).toBeVisible();

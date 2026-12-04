@@ -15,21 +15,22 @@ import { SettingsPage } from './pages/Settings';
 import { SetupProject } from './pages/Setup';
 
 const NAV = [
-  { to: '/', label: 'Overview', Icon: LayoutDashboard },
-  { to: '/requirements', label: 'Requirements', Icon: ListChecks },
-  { to: '/traceability', label: 'Traceability', Icon: Network },
-  { to: '/verification', label: 'Verification', Icon: PlayCircle },
-  { to: '/evidence', label: 'Evidence', Icon: FileSearch },
-  { to: '/history', label: 'History', Icon: History },
-  { to: '/integrations', label: 'Integrations', Icon: Plug },
-  { to: '/settings', label: 'Settings', Icon: Settings },
+  { to: '/', label: 'Overview', Icon: LayoutDashboard, group: '' },
+  { to: '/requirements', label: 'Requirements', Icon: ListChecks, group: 'Spec' },
+  { to: '/traceability', label: 'Traceability', Icon: Network, group: 'Spec' },
+  { to: '/verification', label: 'Verification', Icon: PlayCircle, group: 'Runs' },
+  { to: '/evidence', label: 'Evidence', Icon: FileSearch, group: 'Runs' },
+  { to: '/history', label: 'History', Icon: History, group: 'Runs' },
+  { to: '/integrations', label: 'Integrations', Icon: Plug, group: 'Connect' },
+  { to: '/settings', label: 'Settings', Icon: Settings, group: 'Connect' },
 ];
 
 function Logo() {
   return (
     <div className="flex items-center gap-2">
-      <ShieldCheck className="size-5 text-accent" aria-hidden />
+      <span className="grid place-items-center size-7 rounded-lg bg-accent/15 text-accent"><ShieldCheck className="size-4" aria-hidden /></span>
       <span className="font-semibold tracking-tight">KiroProof</span>
+      <span className="ml-1 text-[10px] uppercase tracking-wider text-accent/80 border border-accent/30 rounded px-1">lab</span>
     </div>
   );
 }
@@ -102,8 +103,9 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <div className="px-1 pt-1 hidden md:block"><Logo /></div>
       <ProjectSwitcher />
       <ul className="space-y-0.5">
-        {NAV.map(({ to, label, Icon }) => (
+        {NAV.map(({ to, label, Icon, group }, i) => (
           <li key={to}>
+            {group && group !== NAV[i - 1]?.group && <p className="kp-label px-2.5 pt-3 pb-1" aria-hidden>{group}</p>}
             <NavLink
               to={to}
               end={to === '/'}

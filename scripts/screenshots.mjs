@@ -40,7 +40,7 @@ const shot = async (url, name, wait) => {
   await page.screenshot({ path: path.join(out, name) });
   console.log('captured', name);
 };
-await shot('/', 'overview.png', 'Last completed run');
+await shot('/', 'overview.png', 'Is the spec proven');
 await shot('/verification', 'verification.png', 'Execution sequence');
 await shot('/requirements', 'requirements.png', 'REQ-001');
 await shot('/requirements?req=REQ-006', 'criteria.png', 'Acceptance criteria');

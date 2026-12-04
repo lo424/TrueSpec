@@ -39,7 +39,7 @@ export function Verification() {
   const reportId = viewingLive ? null : requested ?? latestId;
   const report = useAsync(() => (projectId && reportId ? api.run(projectId, reportId) : Promise.resolve(null)), [projectId, reportId]);
   const firstFailing = report.data?.tests.find((t) => t.status === 'failed' || t.status === 'error')?.id ?? null;
-  const selectedTest = params.get('test') ?? (viewingLive ? live?.currentTestId ?? null : firstFailing);
+  const selectedTest = params.get('test') ?? (viewingLive ? live?.currentTestId ?? null : firstFailing ?? report.data?.tests[0]?.id ?? null);
 
   const rows: Row[] = useMemo(() => {
     if (viewingLive && isRunning && live) return rowsFromLive(live);

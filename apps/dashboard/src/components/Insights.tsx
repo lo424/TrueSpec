@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, CircleSlash, FlaskConical, ListChecks, TrendingDown, TrendingUp } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CircleSlash, FlaskConical, TrendingDown, TrendingUp } from 'lucide-react';
 import { api, type RequirementDTO, type RunReport, type RunSummaryRecord } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import { plural, requirementDisplayStatus } from '../lib/format';
 import { Card, EmptyState, Mono, StatusIcon, cx } from './ui';
+import type React from 'react';
 
 /** Requirement status counts from the project's latest completed run (same source as the Requirements page). */
 function tally(reqs: RequirementDTO[]) {
@@ -20,48 +21,54 @@ const SEGMENTS = [
   { key: 'untested', label: 'No tests', cls: 'bg-warn', text: 'text-warn' },
 ] as const;
 
-/** Coverage bar + the "tests passed ≠ requirements verified" explanation, all computed from stored results. */
-export function CoverageCard({ reqs, report }: { reqs: RequirementDTO[]; report: RunReport | null }) {
+/**
+ * The one question the Overview answers first: is the spec proven? Everything here is computed from the stored
+ * requirements and the latest stored run — the same data the Requirements and Verification pages use.
+ */
+export function VerdictHero({ reqs, report, aside }: { reqs: RequirementDTO[]; report: RunReport | null; aside?: React.ReactNode }) {
   const c = tally(reqs);
   const total = Math.max(1, reqs.length);
-  const executed = report ? report.tests.filter((t) => t.status !== 'skipped' && t.status !== 'not-run').length : 0;
-  const passed = report?.summary.passed ?? 0;
   const criteria = reqs.flatMap((r) => r.criteria);
   const proven = criteria.filter((x) => x.status === 'verified').length;
+  const unclear = reqs.filter((r) => r.ambiguities.length > 0).length;
+  const allProven = reqs.length > 0 && c.verified === reqs.length;
   return (
-    <Card title={<span className="flex items-center gap-1.5"><ListChecks className="size-4 text-accent" aria-hidden />Requirement coverage</span>} actions={<Link to="/requirements" className="text-[12.5px] text-accent hover:underline">Requirements</Link>}>
-      <div className="flex h-3 rounded-full overflow-hidden bg-bg2" role="img" aria-label={SEGMENTS.map((s) => `${c[s.key]} ${s.label.toLowerCase()}`).join(', ')}>
-        {SEGMENTS.map((s) => c[s.key] > 0 && <div key={s.key} className={cx(s.cls, 'h-full transition-all duration-500')} style={{ width: `${(c[s.key] / total) * 100}%` }} title={`${s.label}: ${c[s.key]}`} />)}
+    <section aria-labelledby="verdict" className="kp-hero rounded-2xl border border-line bg-card overflow-hidden">
+      <div className="grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="p-5 sm:p-6">
+          <p className="kp-label">Is the spec proven?</p>
+          <h2 id="verdict" className="mt-1.5 text-[26px] sm:text-[30px] font-semibold tracking-tight leading-tight">
+            {!report ? <>Not verified yet</> : <><span className={allProven ? 'text-accent' : ''}>{c.verified} of {reqs.length}</span> requirements proven</>}
+          </h2>
+          <p className="mt-1 text-[13.5px] text-muted">
+            {!report ? 'Run verification to prove requirements with real browser tests.' : (
+              <>
+                {report.summary.passed}/{report.summary.total} tests passed
+                {criteria.length > 0 && <> · {proven}/{criteria.length} acceptance criteria proven</>}
+                {unclear > 0 && <> · <span className="text-warn">{unclear} need{unclear === 1 ? 's' : ''} clarification</span></>}
+              </>
+            )}
+          </p>
+          <div className="mt-4 flex h-2.5 rounded-full overflow-hidden bg-bg2" role="img" aria-label={SEGMENTS.map((s) => `${c[s.key]} ${s.label.toLowerCase()}`).join(', ')}>
+            {SEGMENTS.map((s) => c[s.key] > 0 && <div key={s.key} className={cx(s.cls, 'h-full transition-all duration-500')} style={{ width: `${(c[s.key] / total) * 100}%` }} title={`${s.label}: ${c[s.key]}`} />)}
+          </div>
+          <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px]">
+            {SEGMENTS.map((s) => (
+              <li key={s.key}>
+                <Link to={`/requirements?status=${s.key}`} className={cx('inline-flex items-center gap-1.5 hover:text-fg transition-colors', c[s.key] ? 'text-fg' : 'text-muted/70')}>
+                  <span className={cx('size-2 rounded-full', s.cls)} aria-hidden />{s.label} <span className="tabular-nums font-semibold">{c[s.key]}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <details className="mt-3 text-[12px] text-muted">
+            <summary className="cursor-pointer hover:text-fg w-fit">Why passing tests are not the same as proven requirements</summary>
+            <p className="mt-1.5 leading-relaxed max-w-2xl">A test proves only the steps it ran. A requirement is <strong className="text-fg font-medium">proven</strong> when every linked test passed in the latest run and every acceptance criterion is covered by a test. If tests pass but a criterion has no test, it is <strong className="text-fg font-medium">partially verified</strong>. Vague requirements are flagged instead of being counted.</p>
+          </details>
+        </div>
+        {aside && <div className="border-t lg:border-t-0 lg:border-l kp-stitch bg-bg2/40 p-5 sm:p-6">{aside}</div>}
       </div>
-      <dl className="mt-3 grid grid-cols-2 sm:grid-cols-5 gap-2">
-        {SEGMENTS.map((s) => (
-          <Link key={s.key} to={`/requirements?status=${s.key}`} className="rounded-lg border border-line px-3 py-2 hover:border-muted/50 hover:bg-card2 transition-colors">
-            <dt className="text-[11.5px] text-muted flex items-center gap-1.5"><span className={cx('size-2 rounded-full', s.cls)} aria-hidden />{s.label}</dt>
-            <dd className={cx('text-[20px] font-semibold tabular-nums', c[s.key] ? s.text : 'text-muted/60')}>{c[s.key]}<span className="text-[12px] text-muted font-normal"> / {reqs.length}</span></dd>
-          </Link>
-        ))}
-      </dl>
-      <div className="mt-4 grid sm:grid-cols-3 gap-3 text-[12.5px]">
-        <div className="rounded-lg bg-bg2 px-3 py-2.5">
-          <p className="text-muted">Tests passed (last run)</p>
-          <p className="text-[16px] font-semibold tabular-nums">{report ? `${passed} / ${report.summary.total}` : '—'}</p>
-          <p className="text-muted text-[11.5px]">{report ? `${executed} executed` : 'No completed run'}</p>
-        </div>
-        <div className="rounded-lg bg-bg2 px-3 py-2.5">
-          <p className="text-muted">Requirements verified</p>
-          <p className="text-[16px] font-semibold tabular-nums">{c.verified} / {reqs.length}</p>
-          <p className="text-muted text-[11.5px]">{c.partial ? `+ ${c.partial} partially: tests passed, some criteria untested` : 'all tests passed and every criterion covered'}</p>
-        </div>
-        <div className="rounded-lg bg-bg2 px-3 py-2.5">
-          <p className="text-muted">Acceptance criteria proven</p>
-          <p className="text-[16px] font-semibold tabular-nums">{criteria.length ? `${proven} / ${criteria.length}` : '—'}</p>
-          <p className="text-muted text-[11.5px]">{criteria.length ? 'criteria linked to a passing test' : 'no criteria declared'}</p>
-        </div>
-      </div>
-      <p className="mt-3 text-[12px] text-muted leading-relaxed">
-        <strong className="text-fg font-medium">Passing tests are not proof that requirements are met.</strong> A test proves only the steps it ran. A requirement counts as verified only when all of its linked tests passed in the latest run and every acceptance criterion is covered by a test. If tests pass but a criterion has no test, it is shown as partially verified. Requirements with no tests or vague wording stay listed below until something actually checks them.
-      </p>
-    </Card>
+    </section>
   );
 }
 

@@ -1,15 +1,19 @@
 @import "tailwindcss";
 
 :root, [data-theme="dark"] {
-  --kp-bg: #0B0D12; --kp-bg2: #11151D; --kp-card: #151A24; --kp-card2: #1A2030; --kp-line: #252C39;
-  --kp-accent: #8B7CFF; --kp-accent2: #A99CFF; --kp-ok: #32C98A; --kp-bad: #F06A75; --kp-warn: #EAB66A;
-  --kp-text: #F4F5FA; --kp-muted: #929BAD; --kp-on-accent: #0B0D12;
+  /* Frankenstein Lab — near-black lab surfaces, electric "spark" accent, stitched dividers. */
+  --kp-bg: #07090A; --kp-bg2: #0B100D; --kp-card: #0F1512; --kp-card2: #141D18; --kp-line: #1F2C24; --kp-line-soft: #18221C;
+  --kp-accent: #B7F34B; --kp-accent2: #CFFF7A; --kp-ok: #3DDC97; --kp-bad: #FF5C7A; --kp-warn: #FFB347;
+  --kp-text: #E9F3EC; --kp-muted: #9DB0A4; --kp-on-accent: #07090A;
+  --kp-glow: 0 0 0 1px color-mix(in srgb, var(--kp-accent) 25%, transparent), 0 0 24px -8px color-mix(in srgb, var(--kp-accent) 45%, transparent);
   color-scheme: dark;
 }
 [data-theme="light"] {
-  --kp-bg: #F6F7FB; --kp-bg2: #EDEFF5; --kp-card: #FFFFFF; --kp-card2: #F3F4F9; --kp-line: #DCE0E9;
-  --kp-accent: #5B4BDB; --kp-accent2: #6E5FE6; --kp-ok: #15865A; --kp-bad: #C8303F; --kp-warn: #956514;
-  --kp-text: #11141B; --kp-muted: #5A6375; --kp-on-accent: #FFFFFF;
+  /* Lab notebook — paper surfaces, ink text, the same spark accent darkened for contrast. */
+  --kp-bg: #F6F7F2; --kp-bg2: #EDEFE6; --kp-card: #FFFFFF; --kp-card2: #F3F5EE; --kp-line: #DCE1D3; --kp-line-soft: #E8ECE1;
+  --kp-accent: #4D7C0F; --kp-accent2: #3F6212; --kp-ok: #0F7A4F; --kp-bad: #C0263F; --kp-warn: #9A5B00;
+  --kp-text: #121612; --kp-muted: #566056; --kp-on-accent: #FFFFFF;
+  --kp-glow: 0 1px 2px rgba(0,0,0,.05), 0 2px 10px rgba(0,0,0,.04);
   color-scheme: light;
 }
 
@@ -19,6 +23,7 @@
   --color-card: var(--kp-card);
   --color-card2: var(--kp-card2);
   --color-line: var(--kp-line);
+  --color-line-soft: var(--kp-line-soft);
   --color-accent: var(--kp-accent);
   --color-accent2: var(--kp-accent2);
   --color-ok: var(--kp-ok);
@@ -41,3 +46,8 @@ body { background: var(--kp-bg); color: var(--kp-text); font-family: var(--font-
 .kp-in { animation: kp-in 140ms ease-out; }
 @keyframes kp-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 .kp-pulse { animation: kp-pulse 1.4s ease-in-out infinite; }
+
+/* Stitched divider: the Frankenstein seam used between sections of a card. */
+.kp-stitch { border-style: dashed !important; border-color: var(--kp-line) !important; }
+.kp-hero { box-shadow: var(--kp-glow); }
+.kp-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--kp-muted); font-weight: 600; }
