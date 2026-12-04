@@ -8,6 +8,8 @@
 
 Local-first · Open source (MIT) · No account · No AI key required · Chromium via Playwright · MCP server for Kiro
 
+**[▶ Watch the demo](https://lo424.github.io/TrueSpec/) · [Open a real failing report](https://lo424.github.io/TrueSpec/report.html)** — no install needed
+
 </div>
 
 ![TrueSpec verification view showing a failing persistence test with expected vs actual values and the execution sequence](docs/images/verification.png)
